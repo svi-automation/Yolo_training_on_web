@@ -1,0 +1,57 @@
+# VisionForge Default Training Configuration
+# All values here are YOLO Ultralytics compatible
+
+model: yolov8s.pt          # Model variant: yolov8n/s/m/l/x or yolov11n/s/m/l/x
+task: detect               # detect | segment | classify | pose
+
+# Dataset
+data: null                 # Set automatically by the app (path to dataset.yaml)
+imgsz: 640                 # Input image size (pixels)
+
+# Training
+epochs: 100
+batch: 16
+workers: 4
+device: auto               # auto | cpu | 0 | 0,1 (GPU ids)
+patience: 50               # Early stopping patience
+cache: false               # Cache images (ram | disk | false)
+pretrained: true           # Use pretrained weights
+
+# Optimization
+optimizer: AdamW           # SGD | Adam | AdamW | RMSProp
+lr0: 0.01                  # Initial learning rate
+lrf: 0.01                  # Final learning rate (lr0 * lrf)
+momentum: 0.937
+weight_decay: 0.0005
+warmup_epochs: 3.0
+warmup_momentum: 0.8
+warmup_bias_lr: 0.1
+
+# Augmentation
+augment: true
+hsv_h: 0.015               # Hue augmentation (fraction)
+hsv_s: 0.7                 # Saturation augmentation (fraction)
+hsv_v: 0.4                 # Value augmentation (fraction)
+degrees: 0.0               # Rotation (+/- degrees)
+translate: 0.1             # Translation (+/- fraction)
+scale: 0.5                 # Scale (+/- gain)
+shear: 0.0                 # Shear (+/- degrees)
+flipud: 0.0                # Vertical flip probability
+fliplr: 0.5                # Horizontal flip probability
+mosaic: 1.0                # Mosaic augmentation probability
+mixup: 0.0                 # MixUp augmentation probability
+copy_paste: 0.0            # Segment copy-paste probability
+
+# Output
+project: data/models       # Save directory
+name: train                # Run name
+exist_ok: false
+save: true
+save_period: -1            # Save checkpoint every N epochs (-1 = disabled)
+plots: true                # Save training plots
+val: true                  # Validate during training
+
+# Dataset split ratios (used during conversion)
+train_split: 0.8
+val_split: 0.1
+test_split: 0.1

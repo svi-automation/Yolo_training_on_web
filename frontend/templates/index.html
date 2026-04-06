@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VisionForge — Annotation & Training Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">VisionForge</div>
+      <div class="logo-sub">LabelMe + YOLO Pipeline</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section-label">Workspace</div>
+      <a class="nav-item active" data-page="dashboard">
+        <span class="icon">◈</span> Dashboard
+      </a>
+      <a class="nav-item" data-page="projects">
+        <span class="icon">🗂</span> Projects
+        <span class="nav-badge" id="project-count">0</span>
+      </a>
+
+      <div class="nav-section-label">Annotation</div>
+      <a class="nav-item" data-page="images">
+        <span class="icon">🖼</span> Images
+        <span class="nav-badge" id="image-count">0</span>
+      </a>
+      <a class="nav-item" data-page="labels">
+        <span class="icon">🏷</span> Labels
+      </a>
+      <a class="nav-item" data-page="annotate">
+        <span class="icon">✏️</span> Annotate
+      </a>
+      <a class="nav-item" data-page="split">
+        <span class="icon">✂️</span> Split
+      </a>
+
+      <div class="nav-section-label">Training</div>
+      <a class="nav-item" data-page="configure">
+        <span class="icon">⚙️</span> Configure
+      </a>
+      <a class="nav-item" data-page="train">
+        <span class="icon">🚀</span> Train
+      </a>
+      <a class="nav-item" data-page="results">
+        <span class="icon">📊</span> Results
+      </a>
+
+      <div class="nav-section-label">Export</div>
+      <a class="nav-item" data-page="export">
+        <span class="icon">📦</span> Export
+      </a>
+      <a class="nav-item" data-page="inference">
+        <span class="icon">🔍</span> Inference
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="project-selector">
+        <label class="form-label">Active Project</label>
+        <select class="form-select" id="active-project-select">
+          <option value="">— Select project —</option>
+        </select>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="page-title" id="page-title">// DASHBOARD</div>
+      <div class="flex gap-8">
+        <div class="status-pill ready" id="status-pill">
+          <div class="dot"></div> <span id="status-text">READY</span>
+        </div>
+        <button class="btn btn-primary btn-sm" id="new-project-btn">+ New Project</button>
+      </div>
+    </div>
+
+    <!-- PAGE CONTENT AREA -->
+    <div class="content" id="page-content">
+      <!-- Injected by JS -->
+    </div>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay hidden" id="modal-overlay">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modal-title">New Project</h3>
+      <button class="modal-close" id="modal-close">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script src="/static/js/app.js?v=21"></script>
+<script src="/static/js/pipeline.js?v=9"></script>
+<script src="/static/js/annotations.js?v=10"></script>
+<script src="/static/js/training.js?v=11"></script>
+</body>
+</html>

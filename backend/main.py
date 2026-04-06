@@ -1,0 +1,97 @@
+"""
+VisionForge — Main FastAPI Application
+"""
+import uvicorn
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from fastapi import Request
+from loguru import logger
+import sys
+import os
+
+# Add backend dir to path
+sys.path.insert(0, os.path.dirname(__file__))
+
+from core.config import settings
+from core.database import init_db
+from api import projects, images, annotations, training, export, inference
+
+# ── App ──────────────────────────────────────────────────────────────────────
+app = FastAPI(
+    title="VisionForge",
+    description="LabelMe + YOLO Annotation & Training Pipeline",
+    version="1.0.0",
+)
+
+# ── CORS ─────────────────────────────────────────────────────────────────────
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ── Static files & templates ──────────────────────────────────────────────────
+FRONTEND_DIR = os.path.join(os.path.dirname(__file__), "..", "frontend")
+app.mount("/static", StaticFiles(directory=os.path.join(FRONTEND_DIR, "static")), name="static")
+templates = Jinja2Templates(directory=os.path.join(FRONTEND_DIR, "templates"))
+
+# ── API Routers ───────────────────────────────────────────────────────────────
+app.include_router(projects.router,    prefix="/api/projects",    tags=["Projects"])
+app.include_router(images.router,      prefix="/api/images",      tags=["Images"])
+app.include_router(annotations.router, prefix="/api/annotations", tags=["Annotations"])
+app.include_router(training.router,    prefix="/api/training",    tags=["Training"])
+app.include_router(export.router,      prefix="/api/export",      tags=["Export"])
+app.include_router(inference.router,   prefix="/api/inference",   tags=["Inference"])
+
+# ── Routes ────────────────────────────────────────────────────────────────────
+@app.get("/")
+async def serve_dashboard(request: Request):
+    return templates.TemplateResponse("index.html", {"request": request})
+
+@app.get("/health")
+async def health():
+    return {"status": "ok", "version": "1.0.0"}
+
+# ── Startup ───────────────────────────────────────────────────────────────────
+@app.on_event("startup")
+async def startup():
+    logger.info("🚀 VisionForge starting up...")
+    await init_db()
+    # Create required directories
+    for path in [settings.images_dir, settings.annotations_dir,
+                 settings.datasets_dir, settings.models_dir]:
+        os.makedirs(path, exist_ok=True)
+
+    # ── Clean up any runs stuck in 'running' state from a previous session ──
+    from core.database import AsyncSessionLocal, TrainingRun
+    from sqlmodel import select
+    from datetime import datetime
+    async with AsyncSessionLocal() as session:
+        result = await session.execute(
+            select(TrainingRun).where(TrainingRun.status == "running")
+        )
+        stuck = result.scalars().all()
+        if stuck:
+            for run in stuck:
+                run.status = "interrupted"
+                run.finished_at = datetime.utcnow()
+                session.add(run)
+            await session.commit()
+            logger.warning(f"Marked {len(stuck)} stuck training run(s) as 'interrupted' (server was restarted)")
+
+    logger.info(f"✅ Server ready at http://{settings.host}:{settings.port}")
+
+# ── Entry point ───────────────────────────────────────────────────────────────
+if __name__ == "__main__":
+    uvicorn.run(
+        "main:app",
+        host=settings.host,
+        port=settings.port,
+        reload=settings.debug,
+        reload_excludes=[".venv", "data", "*.pt", "*.db"],
+        log_level="info",
+    )

@@ -1,0 +1,350 @@
+"""
+Converter Service — LabelMe JSON → YOLO format
+
+Detection format per line:
+  class_id  cx  cy  w  h    (all normalized 0-1)
+
+Segmentation format per line:
+  class_id  x1 y1 x2 y2 ... xn yn   (all normalized 0-1)
+
+Output structure:
+  dataset/
+    images/
+      train/  val/  test/
+    labels/
+      train/  val/  test/
+    dataset.yaml
+"""
+import os
+import io
+import json
+import glob
+import math
+import base64
+import shutil
+import random
+import asyncio
+from pathlib import Path
+from loguru import logger
+import numpy as np
+from PIL import Image, ImageDraw
+import skimage.measure
+
+from services.labelme_service import parse_labelme_json
+
+# Special label name for ignore/mask regions
+IGNORE_LABEL = "__ignore__"
+
+
+# ── Shape helpers ─────────────────────────────────────────────────────────────
+
+def circle_to_polygon(points: list, n_vertices: int = 36) -> list:
+    """
+    Convert a LabelMe circle (2 points: [center, edge]) to a polygon with
+    n_vertices points.
+    """
+    cx, cy = points[0]
+    ex, ey = points[1]
+    r = math.hypot(ex - cx, ey - cy)
+    poly = []
+    for i in range(n_vertices):
+        angle = 2 * math.pi * i / n_vertices
+        poly.append([cx + r * math.cos(angle), cy + r * math.sin(angle)])
+    return poly
+
+
+def mask_to_polygons(shape: dict) -> list[list]:
+    """
+    Decode base64 PNG mask and extract contour polygons.
+    Returns list of polygons (each polygon is a list of [x, y] points).
+    The mask origin offset is taken from shape["points"][0].
+    """
+    mask_b64 = shape.get("mask")
+    if not mask_b64:
+        return []
+
+    # Decode base64 PNG to boolean mask
+    mask_bytes = base64.b64decode(mask_b64)
+    mask_img = Image.open(io.BytesIO(mask_bytes)).convert("L")
+    mask_arr = np.array(mask_img) > 0  # boolean mask (LabelMe stores 0/1 values)
+
+    # Origin offset
+    ox, oy = 0.0, 0.0
+    if shape.get("points") and len(shape["points"]) > 0:
+        ox, oy = shape["points"][0]
+
+    # Extract contours using skimage (same as LabelMe uses for rendering)
+    contours = skimage.measure.find_contours(np.pad(mask_arr, pad_width=1))
+
+    polygons = []
+    for contour in contours:
+        # contour is (N, 2) array of (row, col) i.e. (y, x)
+        # Subtract 1 for the padding offset, then add the mask origin
+        poly = []
+        for row, col in contour:
+            poly.append([float(col - 1 + ox), float(row - 1 + oy)])
+        # YOLO needs at least 3 points for a valid polygon
+        if len(poly) >= 3:
+            polygons.append(poly)
+
+    return polygons
+
+
+def shape_to_polygon(shape: dict) -> list:
+    """
+    Convert any LabelMe shape to a polygon point list.
+    - rectangle  → 4 corners from 2 diagonal points
+    - circle     → 36-point approximation
+    - polygon    → as-is
+    - mask       → returns [] (use mask_to_polygons instead)
+    - other      → bounding box corners
+    """
+    pts = shape["points"]
+    st  = shape.get("shape_type", "polygon")
+
+    if st == "rectangle" and len(pts) == 2:
+        x1, y1 = pts[0]
+        x2, y2 = pts[1]
+        return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
+
+    if st == "circle" and len(pts) == 2:
+        return circle_to_polygon(pts)
+
+    if st == "mask":
+        # Mask shapes should be handled via mask_to_polygons()
+        return []
+
+    if st in ("polygon", "linestrip"):
+        return pts
+
+    # fallback: bounding box corners
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    x1, y1, x2, y2 = min(xs), min(ys), max(xs), max(ys)
+    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
+
+
+def polygon_to_bbox(points: list) -> tuple:
+    """Convert polygon points to bounding box (x_min, y_min, x_max, y_max)."""
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def bbox_to_yolo(x_min, y_min, x_max, y_max, img_w, img_h) -> tuple:
+    """Convert absolute bbox to YOLO normalized (cx, cy, w, h)."""
+    cx = (x_min + x_max) / 2 / img_w
+    cy = (y_min + y_max) / 2 / img_h
+    w  = (x_max - x_min) / img_w
+    h  = (y_max - y_min) / img_h
+    return round(cx, 6), round(cy, 6), round(w, 6), round(h, 6)
+
+
+def points_to_yolo_seg(points: list, img_w: int, img_h: int) -> str:
+    """Convert polygon points to YOLO segmentation flat normalized list."""
+    flat = []
+    for x, y in points:
+        flat.append(round(max(0.0, min(1.0, x / img_w)), 6))
+        flat.append(round(max(0.0, min(1.0, y / img_h)), 6))
+    return " ".join(map(str, flat))
+
+
+# ── Ignore-mask helper ────────────────────────────────────────────────────────
+
+def apply_ignore_mask(img_path: str, dst_path: str, ignore_shapes: list) -> None:
+    """
+    Black out (fill with black) the ignore regions on the image and save to dst_path.
+    ignore_shapes: list of shape dicts with "points" and "shape_type" keys.
+    """
+    img = Image.open(img_path).convert("RGB")
+    draw = ImageDraw.Draw(img)
+
+    for shape in ignore_shapes:
+        poly = shape_to_polygon(shape)
+        # Convert to list of tuples for PIL
+        coords = [(int(round(x)), int(round(y))) for x, y in poly]
+        if len(coords) >= 3:
+            draw.polygon(coords, fill=(0, 0, 0))
+        elif len(coords) == 2:
+            # Fallback: draw a filled rectangle from 2 points
+            draw.rectangle([coords[0], coords[1]], fill=(0, 0, 0))
+
+    img.save(dst_path)
+
+
+# ── Main converter ────────────────────────────────────────────────────────────
+
+async def convert_project_to_yolo(
+    project_id: int,
+    img_dir: str,
+    ann_dir: str,
+    dataset_dir: str,
+    labels: list,
+    train_split: float = 0.8,
+    val_split: float = 0.1,
+    test_split: float = 0.1,
+    task: str = "detect",          # "detect" | "segment"
+    apply_ignore: bool = True,     # mask out __ignore__ regions in images
+) -> dict:
+    """
+    Convert all LabelMe JSON annotations to YOLO format dataset.
+    Returns summary dict with dataset.yaml path and counts.
+    """
+    label_map = {name: idx for idx, name in enumerate(labels)}
+    is_seg = (task == "segment")
+
+    # Collect all valid images
+    valid_extensions = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+    image_files = []
+    if os.path.exists(img_dir):
+        for f in os.listdir(img_dir):
+            if Path(f).suffix.lower() in valid_extensions:
+                image_files.append(os.path.join(img_dir, f))
+
+    if not image_files:
+        raise ValueError("No images found in project directory.")
+
+    # Shuffle and split
+    random.shuffle(image_files)
+    n = len(image_files)
+    n_val   = round(n * val_split)
+    n_test  = round(n * test_split)
+    n_train = n - n_val - n_test          # train gets any rounding remainder
+    splits = {
+        "train": image_files[:n_train],
+        "val":   image_files[n_train:n_train + n_val],
+        "test":  image_files[n_train + n_val:],
+    }
+
+    # Clear and recreate output dirs so stale files from prior runs don't linger
+    for split in ("train", "val", "test"):
+        for sub in ("images", "labels"):
+            split_dir = os.path.join(dataset_dir, sub, split)
+            if os.path.exists(split_dir):
+                shutil.rmtree(split_dir)
+            os.makedirs(split_dir)
+
+    counts = {"train": 0, "val": 0, "test": 0}
+    skipped = 0
+
+    for split, files in splits.items():
+        for img_path in files:
+            img_name = os.path.basename(img_path)
+            stem = Path(img_name).stem
+            json_path = os.path.join(ann_dir, f"{stem}.json")
+            
+            lines = []
+            ignore_shapes = []
+            has_annotation = os.path.exists(json_path)
+
+            if has_annotation:
+                try:
+                    ann = parse_labelme_json(json_path)
+
+                    img_w = ann.get("image_width", 0)
+                    img_h = ann.get("image_height", 0)
+
+                    if img_w == 0 or img_h == 0:
+                        logger.warning(f"Zero dimensions in {json_path}, skipping image")
+                        skipped += 1
+                        continue
+
+                    for shape in ann.get("shapes", []):
+                        lbl = shape.get("label")
+
+                        # Collect __ignore__ shapes separately
+                        if lbl == IGNORE_LABEL:
+                            ignore_shapes.append(shape)
+                            continue
+
+                        if not lbl or lbl not in label_map:
+                            logger.warning(f"Unknown or missing label '{lbl}' in {json_path}, skipping shape")
+                            continue
+                        class_id = label_map[lbl]
+
+                        st = shape.get("shape_type", "polygon")
+
+                        # Mask shapes: decode PNG mask → contour polygons
+                        if st == "mask" and shape.get("mask"):
+                            polys = mask_to_polygons(shape)
+                            for poly in polys:
+                                if is_seg:
+                                    seg_str = points_to_yolo_seg(poly, img_w, img_h)
+                                    lines.append(f"{class_id} {seg_str}")
+                                else:
+                                    x_min, y_min, x_max, y_max = polygon_to_bbox(poly)
+                                    cx, cy, w, h = bbox_to_yolo(x_min, y_min, x_max, y_max, img_w, img_h)
+                                    cx, cy = min(max(cx, 0), 1), min(max(cy, 0), 1)
+                                    w,  h  = min(max(w,  0), 1), min(max(h,  0), 1)
+                                    lines.append(f"{class_id} {cx} {cy} {w} {h}")
+                            continue
+
+                        poly = shape_to_polygon(shape)
+                        if not poly:
+                            continue
+
+                        if is_seg:
+                            # YOLO segmentation: class_id x1 y1 x2 y2 ... xn yn
+                            seg_str = points_to_yolo_seg(poly, img_w, img_h)
+                            lines.append(f"{class_id} {seg_str}")
+                        else:
+                            # YOLO detection: class_id cx cy w h
+                            x_min, y_min, x_max, y_max = polygon_to_bbox(poly)
+                            cx, cy, w, h = bbox_to_yolo(x_min, y_min, x_max, y_max, img_w, img_h)
+                            cx, cy = min(max(cx, 0), 1), min(max(cy, 0), 1)
+                            w,  h  = min(max(w,  0), 1), min(max(h,  0), 1)
+                            lines.append(f"{class_id} {cx} {cy} {w} {h}")
+                except Exception as e:
+                    logger.warning(f"Skipping {json_path} due to error: {e}")
+                    skipped += 1
+                    continue
+
+            # Copy image — apply ignore mask if there are __ignore__ regions
+            dst_img = os.path.join(dataset_dir, "images", split, img_name)
+            if apply_ignore and ignore_shapes:
+                apply_ignore_mask(img_path, dst_img, ignore_shapes)
+                logger.debug(f"Applied {len(ignore_shapes)} ignore mask(s) to {img_name}")
+            else:
+                shutil.copy2(img_path, dst_img)
+
+            # Write label file (empty for background images)
+            label_file = os.path.join(dataset_dir, "labels", split, f"{stem}.txt")
+            with open(label_file, "w") as f:
+                if lines:
+                    f.write("\n".join(lines))
+                else:
+                    f.write("")
+
+            counts[split] += 1
+
+    # Write dataset.yaml
+    yaml_path = os.path.join(dataset_dir, "dataset.yaml")
+    task_key  = "segment" if is_seg else "detect"
+    yaml_content = f"""# VisionForge — Auto-generated YOLO dataset config
+path: {os.path.abspath(dataset_dir)}
+
+train: images/train
+val:   images/val
+test:  images/test
+
+nc: {len(labels)}
+names: {json.dumps(labels)}
+task: {task_key}
+"""
+    with open(yaml_path, "w") as f:
+        f.write(yaml_content)
+
+    logger.info(
+        f"Conversion done [{task_key}] — train:{counts['train']} val:{counts['val']} "
+        f"test:{counts['test']} skipped:{skipped}"
+    )
+
+    return {
+        "dataset_yaml": yaml_path,
+        "train_count":  counts["train"],
+        "val_count":    counts["val"],
+        "test_count":   counts["test"],
+        "labels":       labels,
+    }
+
+

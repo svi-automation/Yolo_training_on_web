@@ -1,0 +1,29 @@
+# Core
+fastapi==0.135.3
+uvicorn[standard]==0.43.0
+python-multipart==0.0.24
+websockets==16.0
+aiofiles==25.1.0
+pydantic-settings>=2.13.1
+
+# Database
+sqlmodel==0.0.38
+aiosqlite==0.22.1
+
+# YOLO / ML
+ultralytics>=8.4.33
+torch>=2.11.0
+torchvision>=0.26.0
+
+# Annotation
+labelme>=6.0.0
+
+# Image processing
+Pillow>=12.2.0
+opencv-python>=4.13.0.92
+
+# Utilities
+python-dotenv==1.2.2
+pyyaml>=6.0.3
+loguru>=0.7.3
+httpx>=0.28.1

@@ -1,0 +1,27 @@
+# Data folder
+data/
+
+# YOLO model weights
+*.pt
+*.ts
+
+# Database
+*.db
+
+# Archives
+*.rar
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+.venv/
+venv/
+
+# Runs / outputs
+runs/
+
+# Node
+node_modules/
