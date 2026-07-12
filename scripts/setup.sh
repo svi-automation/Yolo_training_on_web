@@ -36,7 +36,8 @@ source venv/bin/activate
 # ── Install dependencies ──────────────────────────────────────────────────
 echo "📦 Installing dependencies..."
 pip install --upgrade pip -q
-pip install -r requirements.txt
+# Includes the LabelMe desktop GUI (Docker uses plain requirements.txt instead)
+pip install -r requirements-labelme.txt
 
 # ── Check GPU ─────────────────────────────────────────────────────────────
 echo ""

@@ -11,12 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from PIL import Image as PILImage
 from loguru import logger
 
-from core.config import settings
 from core.database import get_session, ImageRecord, Project
+from services.image_import import ALLOWED_EXTENSIONS, project_image_dir, unique_dest
 
 router = APIRouter()
-
-ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tiff"}
 
 
 class ImageResponse(BaseModel):
@@ -39,9 +37,7 @@ async def upload_images(
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    # Project-specific image dir
-    project_img_dir = os.path.join(settings.images_dir, str(project_id))
-    os.makedirs(project_img_dir, exist_ok=True)
+    project_img_dir = project_image_dir(project_id)
 
     saved = []
     for file in files:
@@ -50,11 +46,7 @@ async def upload_images(
             logger.warning(f"Skipped {file.filename}: unsupported format")
             continue
 
-        dest = os.path.join(project_img_dir, file.filename)
-        # Avoid overwriting
-        if os.path.exists(dest):
-            base, e = os.path.splitext(file.filename)
-            dest = os.path.join(project_img_dir, f"{base}_{os.urandom(3).hex()}{e}")
+        dest = unique_dest(project_img_dir, file.filename)
 
         with open(dest, "wb") as f:
             shutil.copyfileobj(file.file, f)

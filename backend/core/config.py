@@ -12,8 +12,18 @@ class Settings(BaseSettings):
     # Server
     host: str = "0.0.0.0"
     port: int = 8000
-    debug: bool = True
+    debug: bool = False
     secret_key: str = "change-me-in-production"
+
+    # Security
+    app_password: str = ""  # empty => no login required
+    cors_origins: str = ""  # comma-separated origins; empty => no CORS middleware (same-origin app)
+
+    # Server-side image browsing
+    image_browse_dir: str = ""  # root folder clients may browse; empty => feature disabled
+
+    # LabelMe desktop launch (only works when the server has a display)
+    labelme_launch_enabled: bool = True
 
     # Directories
     data_dir: str = str(BASE_DIR / "data")

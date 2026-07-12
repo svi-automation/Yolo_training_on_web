@@ -347,6 +347,12 @@ async def gpu_info():
 
 @router.websocket("/ws/{run_id}")
 async def training_websocket(websocket: WebSocket, run_id: int):
+    # HTTP auth middleware does not cover the websocket scope — check the
+    # session cookie (sent automatically by the browser on the WS upgrade).
+    from core.auth import SESSION_COOKIE, is_authenticated
+    if not is_authenticated(websocket.cookies.get(SESSION_COOKIE)):
+        await websocket.close(code=4401)
+        return
     await websocket.accept()
     logger.info(f"WS client connected for run {run_id}")
     try:

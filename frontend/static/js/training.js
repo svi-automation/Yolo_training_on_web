@@ -418,7 +418,8 @@ function connectTrainingWS(runId) {
   // ── 2. WebSocket (for live log lines) ────────────────────────────────────
   if (_trainingWS) _trainingWS.close();
   try {
-    const wsUrl = `ws://${window.location.host}/api/training/ws/${runId}`;
+    const wsScheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    const wsUrl = `${wsScheme}://${window.location.host}/api/training/ws/${runId}`;
     _trainingWS = new WebSocket(wsUrl);
     _trainingWS.onmessage = (e) => {
       const data = JSON.parse(e.data);

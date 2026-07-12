@@ -16,7 +16,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from core.config import settings
 from core.database import init_db
-from api import projects, images, annotations, training, export, inference
+from core.auth import SESSION_COOKIE, is_authenticated
+from api import projects, images, annotations, training, export, inference, browse, auth
 
 # ── App ──────────────────────────────────────────────────────────────────────
 app = FastAPI(
@@ -26,18 +27,37 @@ app = FastAPI(
 )
 
 # ── CORS ─────────────────────────────────────────────────────────────────────
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# The frontend is served by this same app, so CORS is only needed when an
+# external origin must call the API (set CORS_ORIGINS in .env).
+if settings.cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 # ── Static files & templates ──────────────────────────────────────────────────
 FRONTEND_DIR = os.path.join(os.path.dirname(__file__), "..", "frontend")
 app.mount("/static", StaticFiles(directory=os.path.join(FRONTEND_DIR, "static")), name="static")
 templates = Jinja2Templates(directory=os.path.join(FRONTEND_DIR, "templates"))
+
+# ── Auth middleware ───────────────────────────────────────────────────────────
+AUTH_EXEMPT_PREFIXES = ("/static/", "/api/auth/")
+AUTH_EXEMPT_EXACT = {"/health", "/favicon.ico"}
+
+@app.middleware("http")
+async def auth_middleware(request: Request, call_next):
+    if settings.app_password:
+        path = request.url.path
+        exempt = path in AUTH_EXEMPT_EXACT or any(path.startswith(p) for p in AUTH_EXEMPT_PREFIXES)
+        if not exempt and not is_authenticated(request.cookies.get(SESSION_COOKIE)):
+            if path.startswith("/api/"):
+                from fastapi.responses import JSONResponse
+                return JSONResponse({"detail": "Not authenticated"}, status_code=401)
+            return templates.TemplateResponse(request, "login.html", status_code=401)
+    return await call_next(request)
 
 # ── API Routers ───────────────────────────────────────────────────────────────
 app.include_router(projects.router,    prefix="/api/projects",    tags=["Projects"])
@@ -46,11 +66,13 @@ app.include_router(annotations.router, prefix="/api/annotations", tags=["Annotat
 app.include_router(training.router,    prefix="/api/training",    tags=["Training"])
 app.include_router(export.router,      prefix="/api/export",      tags=["Export"])
 app.include_router(inference.router,   prefix="/api/inference",   tags=["Inference"])
+app.include_router(browse.router,      prefix="/api/browse",      tags=["Browse"])
+app.include_router(auth.router,        prefix="/api/auth",        tags=["Auth"])
 
 # ── Routes ────────────────────────────────────────────────────────────────────
 @app.get("/")
 async def serve_dashboard(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request, "index.html")
 
 @app.get("/health")
 async def health():
@@ -60,6 +82,11 @@ async def health():
 @app.on_event("startup")
 async def startup():
     logger.info("🚀 VisionForge starting up...")
+    if settings.app_password and settings.secret_key == "change-me-in-production":
+        logger.warning(
+            "⚠️  APP_PASSWORD is set but SECRET_KEY is still the default! "
+            "Set a random SECRET_KEY in .env (python -c \"import secrets; print(secrets.token_hex(32))\")"
+        )
     await init_db()
     # Create required directories
     for path in [settings.images_dir, settings.annotations_dir,

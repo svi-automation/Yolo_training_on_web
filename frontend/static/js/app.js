@@ -3,9 +3,18 @@
  * Handles routing, state, API calls, and modal management
  */
 
+function apiCheck(r) {
+  // Session expired / not logged in — reload so the server shows the login page
+  if (r.status === 401) {
+    location.reload();
+    throw new Error('Not authenticated');
+  }
+}
+
 const API = {
   async get(url) {
     const r = await fetch(url);
+    apiCheck(r);
     if (!r.ok) throw new Error(await r.text());
     return r.json();
   },
@@ -15,11 +24,13 @@ const API = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+    apiCheck(r);
     if (!r.ok) throw new Error(await r.text());
     return r.json();
   },
   async postForm(url, formData) {
     const r = await fetch(url, { method: 'POST', body: formData });
+    apiCheck(r);
     if (!r.ok) throw new Error(await r.text());
     return r.json();
   },
@@ -29,11 +40,13 @@ const API = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+    apiCheck(r);
     if (!r.ok) throw new Error(await r.text());
     return r.json();
   },
   async delete(url) {
     const r = await fetch(url, { method: 'DELETE' });
+    apiCheck(r);
     if (!r.ok) throw new Error(await r.text());
     return r.status === 204 ? null : r.json();
   },
@@ -261,7 +274,10 @@ async function renderImages(el) {
     <div class="card section-gap">
       <div class="card-header">
         <div class="card-title">Upload Images</div>
-        <span class="text-muted">${images.length} images loaded</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button id="browse-server-btn" class="btn btn-secondary btn-sm" style="display:none" onclick="openBrowseModal()">📂 Import from Server</button>
+          <span class="text-muted">${images.length} images loaded</span>
+        </div>
       </div>
       <div class="card-body">
         <div class="drop-zone" id="drop-zone">
@@ -300,6 +316,7 @@ async function renderImages(el) {
       </div>
     </div>`;
   setupDropZone();
+  if (typeof initBrowseButton === 'function') initBrowseButton();
   // Show delete button on thumb hover
   document.querySelectorAll('.thumb').forEach(t => {
     t.addEventListener('mouseenter', () => { const b = t.querySelector('.img-del-btn'); if (b) b.style.opacity = '1'; });
@@ -490,6 +507,16 @@ async function renderAnnotate(el) {
               🔄 Sync Annotations from LabelMe
             </button>
           </div>
+          <div class="mt-12">
+            <button class="btn btn-secondary btn-full" onclick="document.getElementById('ann-upload-input').click()">
+              📤 Upload LabelMe JSONs
+            </button>
+            <input type="file" id="ann-upload-input" multiple accept=".json" style="display:none"
+                   onchange="uploadAnnotationFiles(this.files)">
+            <p class="text-muted" style="font-size:11px;margin-top:6px">
+              Annotating from another machine? Run LabelMe locally, then upload the resulting .json files here.
+            </p>
+          </div>
           <div class="mt-12" style="padding:12px;background:rgba(124,111,255,0.08);border:1px solid rgba(124,111,255,0.2);border-radius:8px">
             <div style="font-weight:600;font-size:12px;margin-bottom:6px">Ignore Mask Tool</div>
             <div class="text-muted" style="font-size:11px;line-height:1.5">
@@ -558,6 +585,19 @@ async function syncAnnotations() {
   try {
     const r = await API.post(`/api/annotations/sync/${State.activeProjectId}`);
     alert(`Synced ${r.synced} new annotations`);
+    renderPage('annotate');
+  } catch (e) {
+    alert('Error: ' + e.message);
+  }
+}
+
+async function uploadAnnotationFiles(files) {
+  if (!files || !files.length) return;
+  const fd = new FormData();
+  for (const f of files) fd.append('files', f);
+  try {
+    const r = await API.postForm(`/api/annotations/upload/${State.activeProjectId}`, fd);
+    alert(`Uploaded ${r.uploaded} annotation file(s), synced ${r.synced}`);
     renderPage('annotate');
   } catch (e) {
     alert('Error: ' + e.message);

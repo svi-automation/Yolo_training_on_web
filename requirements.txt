@@ -5,6 +5,7 @@ python-multipart==0.0.24
 websockets==16.0
 aiofiles==25.1.0
 pydantic-settings>=2.13.1
+jinja2>=3.1.0  # frontend templates (index.html / login.html)
 
 # Database
 sqlmodel==0.0.38
@@ -15,12 +16,11 @@ ultralytics>=8.4.33
 torch>=2.11.0
 torchvision>=0.26.0
 
-# Annotation
-labelme>=6.0.0
-
 # Image processing
 Pillow>=12.2.0
 opencv-python>=4.13.0.92
+numpy>=1.26.0
+scikit-image>=0.24.0  # used by the LabelMe→YOLO converter (mask shapes)
 
 # Utilities
 python-dotenv==1.2.2

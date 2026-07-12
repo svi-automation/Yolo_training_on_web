@@ -1,0 +1,5 @@
+# Full install including the LabelMe desktop GUI (pulls Qt).
+# Use this on annotator workstations / native desktop runs.
+# The Docker image installs plain requirements.txt (no GUI).
+-r requirements.txt
+labelme>=6.0.0

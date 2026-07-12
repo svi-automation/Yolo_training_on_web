@@ -1,0 +1,34 @@
+services:
+  visionforge:
+    build: .
+    ports:
+      - "8000:8000"
+    # .env supplies APP_PASSWORD, SECRET_KEY, BROWSE_HOST_DIR, training defaults...
+    env_file: .env
+    environment:
+      DEBUG: "false"
+      # Keep the SQLite DB inside the persisted data volume
+      DATABASE_URL: sqlite+aiosqlite:////app/data/visionforge.db
+      # Clients browse the folder mounted at /browse (see volumes below)
+      IMAGE_BROWSE_DIR: /browse
+      # No display inside the container — annotate locally and upload JSONs
+      LABELME_LAUNCH_ENABLED: "false"
+    volumes:
+      - vf-data:/app/data
+      # Host folder clients may browse; set BROWSE_HOST_DIR in .env
+      # (Windows paths with forward slashes, e.g. D:/training-images)
+      - ${BROWSE_HOST_DIR:-./browse}:/browse:ro
+    # torch DataLoader workers crash on Docker's 64 MB default shared memory
+    shm_size: "8gb"
+    restart: unless-stopped
+    # ── GPU: uncomment on a machine with an NVIDIA card + recent driver ──
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+volumes:
+  vf-data:

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VisionForge — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+<style>
+  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .login-card { width: 340px; padding: 32px; }
+  .login-error { color: #ef4444; font-size: 13px; min-height: 18px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="card login-card">
+    <div class="logo" style="margin-bottom:20px">
+      <div class="logo-mark">VisionForge</div>
+      <div class="logo-sub">LabelMe + YOLO Pipeline</div>
+    </div>
+    <form id="login-form">
+      <label class="form-label" for="password">Password</label>
+      <input class="form-input" type="password" id="password" autocomplete="current-password" autofocus>
+      <div class="login-error" id="login-error"></div>
+      <button class="btn btn-primary" type="submit" style="width:100%;margin-top:8px">Sign in</button>
+    </form>
+  </div>
+</div>
+<script>
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errEl = document.getElementById('login-error');
+  errEl.textContent = '';
+  const r = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: document.getElementById('password').value }),
+  });
+  if (r.ok) location.reload();
+  else errEl.textContent = 'Wrong password';
+});
+</script>
+</body>
+</html>

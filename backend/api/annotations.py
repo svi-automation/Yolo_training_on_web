@@ -7,7 +7,7 @@ import subprocess
 import json
 import shutil
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, UploadFile, File
 from pydantic import BaseModel
 from sqlmodel import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,7 +40,16 @@ class ConvertResponse(BaseModel):
 
 @router.post("/launch-labelme/{project_id}")
 async def launch_labelme(project_id: int, session: AsyncSession = Depends(get_session)):
-    """Launch LabelMe GUI for a project's image directory."""
+    """Launch LabelMe GUI for a project's image directory (server display required)."""
+    headless = sys.platform.startswith("linux") and not os.environ.get("DISPLAY")
+    if not settings.labelme_launch_enabled or headless:
+        raise HTTPException(
+            status_code=400,
+            detail="LabelMe cannot open a window on this server (headless/Docker). "
+                   "Annotate on your own machine with LabelMe, then upload the JSON "
+                   "files with the 'Upload LabelMe JSONs' button on the Annotate page.",
+        )
+
     project = await session.get(Project, project_id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -71,6 +80,42 @@ async def launch_labelme(project_id: int, session: AsyncSession = Depends(get_se
             status_code=500,
             detail=f"LabelMe not found at {labelme_exe}. Please verify installation."
         )
+
+
+@router.post("/upload/{project_id}")
+async def upload_annotations(
+    project_id: int,
+    files: List[UploadFile] = File(...),
+    session: AsyncSession = Depends(get_session),
+):
+    """Upload LabelMe JSON files (annotated on a client machine) and sync them."""
+    project = await session.get(Project, project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    ann_dir = os.path.join(settings.annotations_dir, str(project_id))
+    os.makedirs(ann_dir, exist_ok=True)
+
+    uploaded = 0
+    for file in files:
+        name = os.path.basename(file.filename or "")
+        # Skip non-JSON and internal files like _labels.txt
+        if not name.endswith(".json") or name.startswith("_"):
+            logger.warning(f"Skipped annotation upload {file.filename}: not a LabelMe JSON")
+            continue
+        content = await file.read()
+        try:
+            json.loads(content)
+        except Exception:
+            logger.warning(f"Skipped annotation upload {name}: invalid JSON")
+            continue
+        with open(os.path.join(ann_dir, name), "wb") as f:
+            f.write(content)
+        uploaded += 1
+
+    synced = await sync_annotations_from_labelme(project_id, ann_dir, session)
+    logger.info(f"Uploaded {uploaded} annotation file(s) to project {project_id}, synced {synced}")
+    return {"uploaded": uploaded, "synced": synced}
 
 
 @router.post("/sync/{project_id}")
