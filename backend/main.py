@@ -4,6 +4,7 @@ VisionForge — Main FastAPI Application
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi import Request
@@ -47,17 +48,35 @@ templates = Jinja2Templates(directory=os.path.join(FRONTEND_DIR, "templates"))
 AUTH_EXEMPT_PREFIXES = ("/static/", "/api/auth/")
 AUTH_EXEMPT_EXACT = {"/health", "/favicon.ico"}
 
-@app.middleware("http")
-async def auth_middleware(request: Request, call_next):
-    if settings.app_password:
-        path = request.url.path
-        exempt = path in AUTH_EXEMPT_EXACT or any(path.startswith(p) for p in AUTH_EXEMPT_PREFIXES)
-        if not exempt and not is_authenticated(request.cookies.get(SESSION_COOKIE)):
-            if path.startswith("/api/"):
-                from fastapi.responses import JSONResponse
-                return JSONResponse({"detail": "Not authenticated"}, status_code=401)
-            return templates.TemplateResponse(request, "login.html", status_code=401)
-    return await call_next(request)
+
+class AuthMiddleware:
+    """Pure ASGI middleware enforcing the shared-password session.
+
+    Deliberately not BaseHTTPMiddleware: that wrapper re-streams every
+    response body (including static files) through an in-memory channel and
+    can stall responses under concurrent load.
+    """
+
+    def __init__(self, asgi_app):
+        self.asgi_app = asgi_app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and settings.app_password:
+            path = scope["path"]
+            exempt = path in AUTH_EXEMPT_EXACT or any(path.startswith(p) for p in AUTH_EXEMPT_PREFIXES)
+            if not exempt:
+                request = Request(scope)
+                if not is_authenticated(request.cookies.get(SESSION_COOKIE)):
+                    if path.startswith("/api/"):
+                        response = JSONResponse({"detail": "Not authenticated"}, status_code=401)
+                    else:
+                        response = templates.TemplateResponse(request, "login.html", status_code=401)
+                    await response(scope, receive, send)
+                    return
+        await self.asgi_app(scope, receive, send)
+
+
+app.add_middleware(AuthMiddleware)
 
 # ── API Routers ───────────────────────────────────────────────────────────────
 app.include_router(projects.router,    prefix="/api/projects",    tags=["Projects"])

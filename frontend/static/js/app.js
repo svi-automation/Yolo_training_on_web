@@ -1107,6 +1107,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  // Show logout button when password protection is on
+  try {
+    const auth = await API.get('/api/auth/status');
+    if (auth.auth_required) document.getElementById('logout-btn').style.display = 'block';
+  } catch { /* auth status is cosmetic — never block app init */ }
+
   // Load projects and initialize
   await updateProjectSelect();
   const projects = State.projects;
@@ -1116,3 +1122,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   navigate('dashboard');
 });
+
+async function logout() {
+  try { await API.post('/api/auth/logout', {}); } catch { /* cookie may already be gone */ }
+  location.reload();
+}

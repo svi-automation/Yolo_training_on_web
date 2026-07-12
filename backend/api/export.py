@@ -75,17 +75,19 @@ async def export(data: ExportRequest, session: AsyncSession = Depends(get_sessio
 @router.get("/download")
 async def download_model(path: str):
     """Download an exported model file by path."""
-    # Security: only allow files inside models dir
-    abs_path = os.path.realpath(os.path.abspath(path))
-    models_dir = os.path.realpath(os.path.abspath(settings.models_dir))
-    # Normalise separators for Windows comparison
-    abs_norm = abs_path.replace('\\', '/').lower()
-    models_norm = models_dir.replace('\\', '/').lower()
-    if not abs_norm.startswith(models_norm):
+    # Security: only allow files inside models dir (resolve() also
+    # neutralises symlinks and ../ segments; a bare prefix check would let
+    # sibling dirs like {models_dir}-evil through)
+    from pathlib import Path
+    models_root = Path(settings.models_dir).resolve()
+    target = Path(path).resolve()
+    try:
+        target.relative_to(models_root)
+    except ValueError:
         raise HTTPException(status_code=403, detail="Access denied")
-    if not os.path.exists(abs_path):
+    if not target.is_file():
         raise HTTPException(status_code=404, detail="File not found")
-    return FileResponse(abs_path, filename=os.path.basename(abs_path))
+    return FileResponse(str(target), filename=target.name)
 
 
 @router.get("/formats")

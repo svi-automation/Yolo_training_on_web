@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VisionForge — Annotation & Training Pipeline</title>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<!-- Load web fonts without blocking rendering/scripts: on offline LANs the
+     CDN request would otherwise stall every page load until it times out -->
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
@@ -67,6 +69,7 @@
           <option value="">— Select project —</option>
         </select>
       </div>
+      <button class="btn btn-secondary btn-sm" id="logout-btn" style="display:none;width:100%;margin-top:10px" onclick="logout()">🔒 Log out</button>
     </div>
   </aside>
 
@@ -100,7 +103,7 @@
   </div>
 </div>
 
-<script src="/static/js/app.js?v=22"></script>
+<script src="/static/js/app.js?v=23"></script>
 <script src="/static/js/browse.js?v=1"></script>
 <script src="/static/js/pipeline.js?v=9"></script>
 <script src="/static/js/annotations.js?v=10"></script>

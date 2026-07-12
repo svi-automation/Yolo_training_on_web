@@ -130,6 +130,9 @@ docker compose up -d --build
   **Annotate → Upload LabelMe JSONs** in the web UI.
 - Traffic is plain HTTP on the LAN. If you need TLS, put a reverse proxy
   (e.g. Caddy or nginx) in front — the app is `wss`-ready.
+- Works on fully-offline LANs: web fonts are loaded asynchronously from
+  Google's CDN when internet is available and silently fall back to system
+  fonts when it isn't (page loads are never blocked either way).
 - GPU-less server? Shrink the image from ~9 GB to ~3 GB by switching to CPU torch
   wheels (see the comment in `Dockerfile`).
 
