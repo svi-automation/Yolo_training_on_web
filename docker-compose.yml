@@ -1,0 +1,50 @@
+# VisionForge — GPU compose (build + local run).
+#
+# Prerequisite on the HOST: NVIDIA driver + NVIDIA Container Toolkit
+#   (so the container can see the GPU). Verify with:
+#     docker run --rm --gpus all nvidia/cuda:12.8.0-base-ubuntu24.04 nvidia-smi
+#
+#   docker compose up -d --build      # build + run locally
+#   docker compose logs -f            # first-run admin password is printed here
+#   open http://localhost:8842
+#
+# Push to a private registry, then deploy on another machine WITHOUT the source code:
+#   export VF_IMAGE=<dockerhub-user>/visionforge:latest   # (Windows PS: $env:VF_IMAGE=...)
+#   docker login -u <dockerhub-user>
+#   docker compose build
+#   docker compose push
+# On the target box, use docker-compose.deploy.yml (image-only, no build) — see DOCKER.md.
+#
+# VF_IMAGE lets the same file build/tag/push under your registry name; it defaults to a
+# local tag when unset, so plain `docker compose up -d --build` still works out of the box.
+#
+# Only DIRECTORIES are bind-mounted (a missing single-file mount would be created as a
+# directory and break the app). The DB is kept inside ./data via DATABASE_URL, so all
+# user state — projects, images, annotations, models, DB — lives in ./data on the host
+# and survives replacing the container.
+services:
+  visionforge:
+    build: .
+    image: ${VF_IMAGE:-visionforge:latest}
+    container_name: visionforge
+    ports:
+      - "8842:8842"
+    volumes:
+      - ./data:/app/data              # images, annotations, datasets, models
+      - ./config/ocr:/app/config/ocr  # OCR base ymls + warm-start weights (optional)
+      # The camera's capture tree, read-only. The Pi Images picker browses server-side, so
+      # the folder has to exist INSIDE the container; without this it simply is not there.
+      # Override the host side with VF_PI_DIR when the captures live elsewhere.
+      - ${VF_PI_DIR:-D:/Pi_cam_project/image}:/mnt/pi:ro
+    environment:
+      - PORT=8842
+      - DEBUG=false
+      - DATABASE_URL=sqlite+aiosqlite:////app/data/visionforge.db
+      # Change this in production — it signs the session cookie.
+      - SECRET_KEY=change-me-in-production
+    gpus: all                 # requires the NVIDIA Container Toolkit on the host
+    # PyTorch dataloader workers pass batches through shared memory. Docker's 64 MB
+    # default is far too small for a 1280px batch, and the run dies mid-epoch with a
+    # bus error / "unable to write to file </torch_...>". Needed whenever workers > 0.
+    shm_size: 2gb
+    restart: unless-stopped

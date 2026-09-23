@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>YOLO Training Server Plan</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #17202a;
+        --muted: #5d6673;
+        --line: #d9dee5;
+        --panel: #ffffff;
+        --soft: #f5f7fa;
+        --accent: #0f766e;
+        --warn: #9a5b13;
+        --danger: #9f1d1d;
+        --done: #166534;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--soft);
+        color: var(--ink);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+
+      main {
+        width: min(1120px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 32px 0 48px;
+      }
+
+      header {
+        margin-bottom: 24px;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        max-width: 760px;
+        margin-bottom: 10px;
+        font-size: clamp(2rem, 5vw, 4rem);
+        line-height: 1.05;
+      }
+
+      h2 {
+        margin-bottom: 12px;
+        font-size: 1.15rem;
+      }
+
+      h3 {
+        margin-bottom: 4px;
+        font-size: 1rem;
+      }
+
+      p {
+        color: var(--muted);
+      }
+
+      .grid {
+        display: grid;
+        gap: 16px;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.6fr) minmax(240px, 0.8fr);
+        gap: 16px;
+        align-items: stretch;
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        padding: 18px;
+      }
+
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .stat {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px;
+        background: #fbfcfd;
+      }
+
+      .stat strong {
+        display: block;
+        font-size: 1.5rem;
+      }
+
+      .stat span {
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 3px 9px;
+        background: #e7f5f2;
+        color: var(--accent);
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .lane {
+        display: grid;
+        gap: 10px;
+      }
+
+      .issue,
+      .step,
+      .check {
+        border-left: 4px solid var(--line);
+        padding: 10px 12px;
+        background: #fbfcfd;
+      }
+
+      .issue.high {
+        border-left-color: var(--danger);
+      }
+
+      .issue.medium {
+        border-left-color: var(--warn);
+      }
+
+      .step.now {
+        border-left-color: var(--accent);
+      }
+
+      .check.done {
+        border-left-color: var(--done);
+      }
+
+      .phase-table {
+        width: 100%;
+        border-collapse: collapse;
+        overflow: hidden;
+        border-radius: 8px;
+      }
+
+      .phase-table th,
+      .phase-table td {
+        border-bottom: 1px solid var(--line);
+        padding: 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      .phase-table th {
+        background: #eef2f6;
+        color: #344154;
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .phase-table tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      code {
+        border-radius: 4px;
+        background: #eef2f6;
+        padding: 2px 5px;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 0.9em;
+      }
+
+      pre {
+        overflow: auto;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: #111827;
+        color: #eef2ff;
+        padding: 14px;
+        font-size: 0.86rem;
+        line-height: 1.5;
+      }
+
+      @media (max-width: 760px) {
+        main {
+          width: min(100% - 20px, 1120px);
+          padding-top: 18px;
+        }
+
+        .hero,
+        .two,
+        .stat-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <section class="panel">
+          <span class="badge">Central GPU service</span>
+          <h1>YOLO Training Server Plan</h1>
+          <p>
+            Central GPU-side service that the Raspberry Pi edge units call to
+            train YOLO models. Accepts a packaged dataset, runs real training on
+            a queue, and serves back job status, metrics, and the trained
+            <code>.pt</code>. The companion to <code>plan-edge.md</code>.
+          </p>
+        </section>
+        <aside class="panel">
+          <h2>Service Baseline</h2>
+          <div class="stat-grid">
+            <div class="stat"><strong>3</strong><span>edge-owned endpoints</span></div>
+            <div class="stat"><strong>1</strong><span>GPU job at a time</span></div>
+            <div class="stat"><strong>20+</strong><span>edge clients</span></div>
+          </div>
+        </aside>
+      </header>
+
+      <section class="grid two">
+        <article class="panel">
+          <h2>Goal</h2>
+          <p>
+            Provide a single network service that lets each edge unit, with no
+            vision-team intervention, run the GPU half of the capture → label →
+            <strong>train</strong> → download loop.
+          </p>
+          <div class="lane">
+            <div class="step now"><h3>Accept dataset</h3><p>Take an uploaded dataset zip and a <code>project_id</code>; return a job id immediately.</p></div>
+            <div class="step"><h3>Train on GPU</h3><p>Run real ultralytics YOLO training on a single-GPU queue.</p></div>
+            <div class="step"><h3>Report status</h3><p>Status, progress, and validation metrics (map50/precision/recall) on poll.</p></div>
+            <div class="step"><h3>Serve model</h3><p>Stream the trained <code>best.pt</code> for download by id.</p></div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h2>Server Constraints</h2>
+          <table class="phase-table">
+            <tbody>
+              <tr><td>Compute</td><td>One GPU box (CUDA), CPU fallback for dev/smoke tests.</td></tr>
+              <tr><td>Concurrency</td><td>Single GPU → one training job at a time (<code>worker_concurrency=1</code>).</td></tr>
+              <tr><td>Clients</td><td>20+ edge units sharing an <code>EDGE_TOKEN</code> value.</td></tr>
+              <tr><td>Network</td><td>LAN/VPN; outbound only to fetch pretrained base weights once.</td></tr>
+              <tr><td>Storage</td><td>Local disk for <code>jobs.sqlite</code>, per-job workdirs, model store.</td></tr>
+              <tr><td>Job duration</td><td>Minutes to hours → async; the web request never blocks.</td></tr>
+            </tbody>
+          </table>
+          <p style="margin-top:12px;">
+            <strong>Critical constraint:</strong> the API contract is owned by
+            the edge (<code>gpu_client.py</code>) and matched byte-for-byte, so
+            the edge treats this server as a drop-in for its mock.
+          </p>
+        </article>
+      </section>
+
+      <section class="panel" style="margin-top: 16px;">
+        <h2>Architecture (Server Tier)</h2>
+        <pre>POST /train ──> FastAPI web ──enqueue──> Redis ──> Celery worker (GPU)
+                    │                                    │
+               create job                        ultralytics train
+                    │                                    │
+  jobs.sqlite &lt;─────┴──────── status/progress/metrics ───┘
+  model store &lt;───────────────── best.pt ─────────────────┘
+
+  SERVER_DATA_DIR/jobs.sqlite     # job state (source of truth)
+  SERVER_DATA_DIR/jobs/&lt;id&gt;/      # unpacked dataset workdir
+  SERVER_MODEL_DIR/&lt;model_id&gt;.pt  # trained model store
+  SERVER_BASE_WEIGHTS_DIR/        # cached pretrained weights</pre>
+      </section>
+
+      <section class="grid two" style="margin-top: 16px;">
+        <article class="panel">
+          <h2>Tech Stack</h2>
+          <table class="phase-table">
+            <thead>
+              <tr><th>Layer</th><th>Choice</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Language</td><td>Python 3.11+ (mirrors the edge)</td></tr>
+              <tr><td>Web framework</td><td>FastAPI + Uvicorn, <code>create_app()</code> pattern</td></tr>
+              <tr><td>Queue</td><td>Celery, one worker, <code>worker_concurrency=1</code></td></tr>
+              <tr><td>Broker/backend</td><td>Redis (transport only, not job source of truth)</td></tr>
+              <tr><td>Training</td><td><code>ultralytics</code> real <code>YOLO(...).train()</code></td></tr>
+              <tr><td>Job store</td><td>SQLite via SQLAlchemy, mirrors edge <code>db.py</code></td></tr>
+              <tr><td>Auth</td><td>Shared bearer token (<code>EDGE_TOKEN</code>)</td></tr>
+              <tr><td>Packaging</td><td>Docker + docker-compose (CUDA base image)</td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="panel">
+          <h2>API Contract</h2>
+          <p>
+            Owned by the edge. All endpoints except <code>/health</code> require
+            <code>Authorization: Bearer &lt;EDGE_TOKEN&gt;</code> (empty token
+            disables auth).
+          </p>
+          <pre>POST /train
+  multipart: dataset=&lt;zip&gt;, project_id=&lt;str&gt;
+  -> 200 {"job_id", "status": "queued"}
+
+GET /jobs/{job_id}
+  -> 200 {"job_id","status","progress",
+          "metrics":{map50,precision,recall},
+          "model_id"}
+  -> 404 if unknown
+
+GET /models/{model_id}
+  -> 200 raw .pt bytes
+  -> 404 if unknown or unsafe id</pre>
+          <p>
+            Terminal statuses: <code>succeeded</code>, <code>failed</code>,
+            <code>cancelled</code> — the edge stops polling on these.
+          </p>
+        </article>
+      </section>
+
+      <section class="panel" style="margin-top: 16px;">
+        <h2>Job Lifecycle</h2>
+        <div class="lane">
+          <div class="step now"><h3>1. Enqueue</h3><p><code>POST /train</code> creates the job (<code>queued</code>) synchronously, calls <code>train_job.delay()</code>, and returns the id immediately.</p></div>
+          <div class="step"><h3>2. Run</h3><p>Worker marks <code>running</code>, unpacks the zip, fixes <code>data.yaml</code> path, reads <code>config.yaml</code>.</p></div>
+          <div class="step"><h3>3. Train</h3><p><code>trainer.run()</code> trains with a per-epoch callback driving <code>set_progress(job_id, pct)</code>.</p></div>
+          <div class="step done"><h3>4. Succeed</h3><p><code>succeeded</code>, progress=100, metrics stored, <code>model_id=job_id</code>, <code>finished_at</code> set.</p></div>
+          <div class="issue high"><h3>Failure path</h3><p>Any dataset/training/OOM exception → <code>failed</code> with <code>error</code>; re-raised for Celery. Workdir + zip deleted in <code>finally</code> (model kept).</p></div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top: 16px;">
+        <h2>Build Phases</h2>
+        <table class="phase-table">
+          <thead>
+            <tr><th>Phase</th><th>Status</th><th>Scope</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Phase 1: Contract server</td><td>Done</td><td>Three endpoints, Celery+Redis queue, SQLite store, real training, auth, Docker, tests. Drop-in for edge mock.</td></tr>
+            <tr><td>Phase 2: Operability</td><td>Next</td><td>Structured logs, <code>GET /jobs</code> list + status page, Flower, disk/GPU health, model retention.</td></tr>
+            <tr><td>Phase 3: Fleet hardening</td><td>Future</td><td>Per-edge tokens, rate limiting, signed download URLs, multi-GPU, resume/cancel endpoints.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="grid two" style="margin-top: 16px;">
+        <article class="panel">
+          <h2>Guardrails</h2>
+          <div class="lane">
+            <div class="check done">Strict id validation — <code>job_id</code>/<code>model_id</code> must be 32-hex; else 404 before touching disk.</div>
+            <div class="check done">Zip-slip guard — members resolving outside the workdir are rejected.</div>
+            <div class="check done">Base-model whitelist — uploaded configs can only select allowed weights.</div>
+            <div class="check done">Epoch cap — <code>SERVER_MAX_EPOCHS</code> bounds runaway jobs.</div>
+            <div class="check done">Failures are terminal, not fatal — task errors never 500 the web layer.</div>
+            <div class="check done">Single-GPU serialization — <code>worker_concurrency=1</code> prevents contention.</div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <h2>Risks</h2>
+          <table class="phase-table">
+            <thead>
+              <tr><th>Risk</th><th>Mitigation</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Long jobs block a single GPU</td><td>One-at-a-time queue is intentional; Phase 3 adds multi-GPU.</td></tr>
+              <tr><td>SQLite write contention</td><td>Low job rate; single file on shared volume; WAL if needed.</td></tr>
+              <tr><td>ultralytics API drift</td><td>Metrics extraction has <code>results_dict</code> fallbacks; version pinned.</td></tr>
+              <tr><td>Base-weight download offline</td><td>Cache under <code>SERVER_BASE_WEIGHTS_DIR</code>; pre-seed on provisioning.</td></tr>
+              <tr><td>Shared single token leak</td><td>Phase 3 per-edge tokens + rotation.</td></tr>
+            </tbody>
+          </table>
+        </article>
+      </section>
+
+      <section class="panel" style="margin-top: 16px;">
+        <h2>Verification</h2>
+        <div class="grid two">
+          <div>
+            <h3>CI (no GPU, Redis, or real training)</h3>
+            <p>
+              <code>python -m pytest server</code>. Celery runs eagerly with an
+              in-memory broker, and <code>ultralytics</code>/<code>trainer.run</code>
+              are monkeypatched, so the full <code>/train → /jobs → /models</code>
+              flow plus auth, dataset unpack, and trainer glue are covered.
+            </p>
+          </div>
+          <div>
+            <h3>End-to-end (GPU box)</h3>
+            <div class="lane">
+              <div class="check">Bring up redis + web:8001 + GPU worker via docker compose.</div>
+              <div class="check">Run the edge with <code>GPU_SERVER</code> and the same <code>EDGE_TOKEN</code>.</div>
+              <div class="check">Edge captures + labels ≥30 images, starts training → real <code>job_id</code>.</div>
+              <div class="check">Poll → <code>running</code> climbs → <code>succeeded</code> with real metrics.</div>
+              <div class="check">Download → <code>best.pt</code> lands in the edge <code>models/</code>.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

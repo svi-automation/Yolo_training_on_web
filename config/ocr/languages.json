@@ -1,0 +1,93 @@
+{
+  "_comment": [
+    "VisionForge OCR language registry. Each entry binds the four things that must agree",
+    "for a recognition model to train and then infer correctly:",
+    "  base_yml   - the PaddleOCR rec config family (config/ocr/*.yml, patched per run)",
+    "  dict       - the charset, path relative to settings.paddleocr_dir",
+    "  pretrained - a TRAINABLE checkpoint (not an inference model) to warm-start from",
+    "  rec_height - the input height; must match the sampler, the eval resize, and the",
+    "               ONNX sidecar, or the model trains fine and then reads garbage.",
+    "pretrained.prefix is what goes into Global.pretrained_model: paddle appends",
+    "'.pdparams' itself, so the path is deliberately extension-less.",
+    "Checkpoints download into data/models/ocr/pretrain/ via scripts/fetch_ppocr_pretrain.py."
+  ],
+  "_det": {
+    "_note": [
+      "Stays on PP-OCRv4 deliberately. Measured on project 55 (115 train images, 30 epochs,",
+      "lr 1e-4, batch 8, everything else identical): warm-starting from",
+      "ch_PP-OCRv4_det_train/best_accuracy reached hmean 0.896 (P 0.812 R 1.000), while",
+      "PP-OCRv5_mobile_det_pretrained reached 0.750 (P 0.650 R 0.884). The v4 file is a",
+      "fully trained detector; the v5 one PaddleX publishes is a starting checkpoint, so it",
+      "has further to travel than a few hundred label photos can carry it.",
+      "det_ppocrv5_mobile.yml is kept alongside for whenever a trained v5 det is published."
+    ],
+    "base_yml": "det_ppocrv4_mobile.yml",
+    "model_name": "PP-OCRv4_mobile_det",
+    "pretrained": {
+      "prefix": "ch_PP-OCRv4_det_train/best_accuracy",
+      "url": "https://paddleocr.bj.bcebos.com/PP-OCRv4/chinese/ch_PP-OCRv4_det_train.tar"
+    },
+    "image_size": 640,
+    "learning_rate": 0.001,
+    "warmup_epoch": 2,
+    "epochs": 150
+  },
+  "en": {
+    "label": "English",
+    "base_yml": "en_ppocrv5_mobile_rec.yml",
+    "model_name": "en_PP-OCRv5_mobile_rec",
+    "dict": "ppocr/utils/dict/ppocrv5_en_dict.txt",
+    "pretrained": {
+      "prefix": "en_PP-OCRv5_mobile_rec_pretrained",
+      "url": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/en_PP-OCRv5_mobile_rec_pretrained.pdparams"
+    },
+    "rec_height": 48,
+    "rec_width": 320,
+    "max_text_length": 50,
+    "learning_rate": 0.0001,
+    "warmup_epoch": 5,
+    "epochs": 150
+  },
+  "th": {
+    "label": "Thai (ไทย)",
+    "base_yml": "th_ppocrv5_mobile_rec.yml",
+    "model_name": "th_PP-OCRv5_mobile_rec",
+    "dict": "ppocr/utils/dict/ppocrv5_th_dict.txt",
+    "pretrained": {
+      "url": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/th_PP-OCRv5_mobile_rec_pretrained.pdparams",
+      "kind": "pdparams",
+      "prefix": "th_PP-OCRv5_mobile_rec_pretrained"
+    },
+    "rec_height": 48,
+    "rec_width": 320,
+    "max_text_length": 50,
+    "learning_rate": 0.0005,
+    "warmup_epoch": 5,
+    "epochs": 150
+  },
+  "de": {
+    "_note": [
+      "German runs on the PP-OCRv5 LATIN model, not PaddleOCR's german_dict.txt +",
+      "rec_german_lite_train.yml pair. That pair is the old CRNN/MobileNetV3 (v2.0)",
+      "architecture — no NRTRHead, height 32 — which our templater and ONNX sidecar do",
+      "not target, and no German v3/v4/v5 checkpoint is published (the v3 URL 404s).",
+      "ppocrv5_latin_dict.txt covers German completely (ä ö ü ß Ä Ö Ü) and is the dict",
+      "this checkpoint was trained against, so the recognition head loads intact."
+    ],
+    "label": "German (Deutsch)",
+    "base_yml": "latin_ppocrv5_mobile_rec.yml",
+    "model_name": "latin_PP-OCRv5_mobile_rec",
+    "dict": "ppocr/utils/dict/ppocrv5_latin_dict.txt",
+    "pretrained": {
+      "url": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_pretrained_model/latin_PP-OCRv5_mobile_rec_pretrained.pdparams",
+      "kind": "pdparams",
+      "prefix": "latin_PP-OCRv5_mobile_rec_pretrained"
+    },
+    "rec_height": 48,
+    "rec_width": 320,
+    "max_text_length": 50,
+    "learning_rate": 0.0005,
+    "warmup_epoch": 5,
+    "epochs": 150
+  }
+}

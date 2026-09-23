@@ -1,29 +1,91 @@
-# Core
+# ============================================================
+# VisionForge — Requirements
+# Verified against .venv (2026-06-17)
+#
+# ── PyTorch (install separately — platform-specific) ─────────
+# Windows + CUDA 12.8 (RTX GPU):
+#   pip install torch==2.11.0+cu128 torchvision==0.26.0+cu128 \
+#       --index-url https://download.pytorch.org/whl/cu128
+#
+# Raspberry Pi / CPU-only:
+#   pip install torch torchvision
+# ============================================================
+
+# ── Web Framework ────────────────────────────────────────────
 fastapi==0.135.3
-uvicorn[standard]==0.43.0
-python-multipart==0.0.24
-websockets==16.0
-aiofiles==25.1.0
-pydantic-settings>=2.13.1
+uvicorn[standard]==0.47.0
+paramiko==3.5.1
+python-multipart==0.0.9
+websockets==12.0
+aiofiles==23.2.1
+jinja2==3.1.6
+starlette==1.0.1
+sse-starlette==3.4.4
 
-# Database
-sqlmodel==0.0.38
-aiosqlite==0.22.1
+# ── Config / Settings ────────────────────────────────────────
+pydantic==2.12.5
+pydantic-settings==2.13.1
+python-dotenv==1.0.1
 
-# YOLO / ML
-ultralytics>=8.4.33
-torch>=2.11.0
-torchvision>=0.26.0
+# ── Database ─────────────────────────────────────────────────
+sqlmodel==0.0.18
+sqlalchemy==2.0.46
+aiosqlite==0.20.0
+greenlet==3.3.2
 
-# Annotation
-labelme>=6.0.0
+# ── YOLO / Ultralytics ───────────────────────────────────────
+ultralytics==8.4.14
+onnx==1.21.0
+onnxruntime==1.24.2
+onnxsim==0.6.3
+onnxslim==0.1.94
+openvino==2026.2.1
+nncf==3.2.0
 
-# Image processing
-Pillow>=12.2.0
-opencv-python>=4.13.0.92
+# ── Annotation (LabelMe + Qt) ────────────────────────────────
+labelme==6.0.0
+PyQt5==5.15.11
+PyQt5-Qt5==5.15.2
+PyQt5_sip==12.18.0
+imgviz==2.0.0
+osam==0.3.1
 
-# Utilities
-python-dotenv==1.2.2
-pyyaml>=6.0.3
-loguru>=0.7.3
-httpx>=0.28.1
+# ── Image Processing ─────────────────────────────────────────
+Pillow==12.1.1
+opencv-python==4.11.0.86
+numpy==1.26.4
+scikit-image==0.26.0
+scipy==1.17.1
+matplotlib==3.10.8
+
+# ── Inference / Slicing ──────────────────────────────────────
+sahi==0.11.36
+shapely==2.1.2
+
+# ── OCR (labeling, auto-label, ONNX inference) ───────────────
+# Pure onnxruntime — deliberately NOT paddlepaddle/paddleocr. Paddle's protobuf 3.20
+# pin conflicts with onnx/openvino here, so it lives in a separate interpreter;
+# see requirements-paddle.txt and backend/core/paddle_env.py.
+rapidocr-onnxruntime==1.4.4
+
+# ── HTTP / Networking ────────────────────────────────────────
+httpx==0.28.1
+httpx-sse==0.4.3
+requests==2.32.5
+
+# ── Claude / MCP ─────────────────────────────────────────────
+claude-agent-sdk==0.2.87
+mcp==1.27.1
+
+# ── Utilities ────────────────────────────────────────────────
+loguru==0.7.3
+pyyaml==6.0.3
+psutil==7.2.2
+tqdm==4.67.3
+natsort==8.4.0
+orjson==3.11.7
+
+# ── Windows only (skip on RPi / Linux) ───────────────────────
+# pywin32==311
+# win32_setctime==1.2.0
+# pyinstaller==6.20.0      # build tool only

@@ -1,0 +1,56 @@
+# ============================================================
+# VisionForge — PaddleOCR SIDECAR requirements
+#
+# ⚠ Install these into .venv-paddle, NEVER into the main .venv.
+#
+#   python -m venv .venv-paddle
+#   .venv-paddle\Scripts\pip install -r requirements-paddle.txt \
+#       -f https://www.paddlepaddle.org.cn/whl/windows/mkl/avx/stable.html
+#
+# Why a second venv instead of one:
+#   protobuf  paddle pins 3.20.x; onnx/openvino/nncf need 4.x+   → irreconcilable
+#   CUDA      paddlepaddle-gpu ships CUDA 12.0 DLLs; torch ships 12.8; loading both
+#             into one Windows process crashes
+#   numpy     paddle 2.6.1 predates the numpy 2 ABI break
+#
+# Training and export are subprocess calls into this interpreter. The FastAPI process
+# never imports paddle. See backend/core/paddle_env.py.
+# ============================================================
+
+# ── Paddle ───────────────────────────────────────────────────
+# Needs the paddle wheel index (-f flag above); not on plain PyPI.
+paddlepaddle-gpu==2.6.1.post120
+paddle2onnx==1.3.1
+
+# ── CUDA runtime for the sidecar (makes it self-contained) ───
+# paddlepaddle-gpu does NOT bundle cudart/cuBLAS/cuDNN; it dlopen()s them at runtime.
+# Without these it needs a system CUDA 12.0 toolkit on the machine — a fresh box has
+# none, so OCR *GPU* training aborts (exit 103). Shipping the libs inside the venv (the
+# build copies the venv into paddle_runtime) makes GPU training work everywhere.
+# cuDNN pinned to 8.x because paddle .post120 is built against cuDNN 8, not 9.
+# paddle_env.paddle_env() adds nvidia/*/bin to the sidecar's PATH.
+nvidia-cudnn-cu12==8.9.7.29
+nvidia-cublas-cu12
+nvidia-cuda-runtime-cu12
+nvidia-cuda-nvrtc-cu12
+
+# paddle imports setuptools at import time; py3.12 venvs no longer ship it.
+setuptools
+wheel
+
+# ── PaddleOCR tools/train.py deps (third_party/PaddleOCR/requirements.txt) ──
+numpy==1.26.4          # MUST stay <2 — paddle 2.6.1 is built against the numpy 1 ABI
+opencv-python==4.10.0.84
+opencv-contrib-python==4.10.0.84
+shapely
+scikit-image
+pyclipper
+lmdb
+tqdm
+rapidfuzz
+cython
+pyyaml
+requests
+albumentations
+albucore
+packaging

@@ -2,6 +2,31 @@
  * Annotations + Export page JS
  */
 
+/** Keep the export size locked to the run's TRAINING size unless deliberately changed.
+ *  Exports bake in a fixed input size, so a 1280-trained model exported at 640 loads
+ *  fine and then detects nothing — the failure is silent, hence the loud warning. */
+function syncExportImgsz(userEdited) {
+  const sel = document.getElementById('export-run-id');
+  const inp = document.getElementById('export-imgsz');
+  const note = document.getElementById('export-imgsz-note');
+  if (!sel || !inp || !note) return;
+  const opt = sel.selectedOptions[0];
+  const trained = parseInt(opt?.dataset?.imgsz || '0');
+  if (!trained) { note.textContent = ''; return; }
+
+  if (!userEdited) inp.value = trained;          // run picked → snap to its training size
+
+  const cur = parseInt(inp.value || '0');
+  if (cur === trained) {
+    note.style.color = '';
+    note.textContent = `Matches training size (${trained}).`;
+  } else {
+    note.style.color = 'var(--error)';
+    note.textContent = `⚠ This run was trained at ${trained}. Exporting at ${cur} bakes in ` +
+                       `the wrong input size — the model will likely detect nothing.`;
+  }
+}
+
 // ── Export Page ────────────────────────────────────────────────────────────
 async function renderExport(el) {
   let runs = [];
@@ -20,19 +45,25 @@ async function renderExport(el) {
       <div class="card-body">
         <div class="form-group">
           <label class="form-label">Training Run</label>
-          <select class="form-select" id="export-run-id">
+          <select class="form-select" id="export-run-id" onchange="syncExportImgsz()">
             <option value="">— Select run —</option>
             ${exportableRuns.length === 0
               ? '<option disabled>No runs with saved weights yet</option>'
               : exportableRuns.map(r => `
-              <option value="${r.id}">Run #${r.id} — ${r.model_variant} — ${r.status} — mAP: ${r.best_map.toFixed(3)}</option>
+              <option value="${r.id}" data-imgsz="${r.imgsz || 640}">Run #${r.id} — ${r.model_variant} — ${r.status} — mAP: ${r.best_map.toFixed(3)}</option>
             `).join('')}
           </select>
         </div>
         <div class="config-grid">
           <div class="form-group">
             <label class="form-label">Image Size</label>
-            <input class="form-input" id="export-imgsz" type="number" value="640" min="32" step="32" placeholder="e.g. 640">
+            <input class="form-input" id="export-imgsz" type="number" value="640" min="32" step="32"
+                   placeholder="e.g. 640" oninput="syncExportImgsz(true)">
+            <div id="export-imgsz-note" class="text-muted" style="font-size:11px;margin-top:4px"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Output Filename <span class="text-muted" style="font-weight:400">(optional — default: project name)</span></label>
+            <input class="form-input" id="export-custom-name" type="text" placeholder="e.g. my_model_v2">
           </div>
         </div>
       </div>
@@ -72,6 +103,28 @@ async function renderExport(el) {
             <div class="export-name">TensorRT</div>
             <div class="export-desc">Max NVIDIA GPU speed</div>
           </div>
+          <div class="export-card" onclick="doExport('openvino')" style="position:relative">
+            <div class="export-icon">🔷</div>
+            <div class="export-name">OpenVINO</div>
+            <div class="export-desc">Fastest on Intel CPU</div>
+            <div style="margin-top:8px;display:flex;align-items:center;gap:6px;justify-content:center" onclick="event.stopPropagation()">
+              <label style="font-size:10px;color:rgba(255,255,255,0.6);display:flex;align-items:center;gap:4px;cursor:pointer">
+                <input type="checkbox" id="export-int8" style="cursor:pointer"> INT8 (faster, ~test mAP)
+              </label>
+            </div>
+          </div>
+          <div class="export-card" onclick="doExport('hef')" style="position:relative">
+            <div class="export-icon">🟢</div>
+            <div class="export-name">Hailo HEF</div>
+            <div class="export-desc">Hailo-8/8L (Raspberry Pi)</div>
+            <div style="margin-top:8px;display:flex;align-items:center;gap:6px;justify-content:center" onclick="event.stopPropagation()">
+              <span style="font-size:10px;color:rgba(255,255,255,0.5)">HW:</span>
+              <select id="export-hw-arch" class="form-select" style="font-size:11px;padding:2px 6px;height:24px;width:90px">
+                <option value="hailo8l">Hailo-8L</option>
+                <option value="hailo8">Hailo-8</option>
+              </select>
+            </div>
+          </div>
         </div>
         <div id="export-result" class="mt-16"></div>
       </div>
@@ -95,10 +148,13 @@ async function doExport(format) {
 
   try {
     const r = await API.post('/api/export/', {
-      run_id: parseInt(runId),
+      run_id:      parseInt(runId),
       format,
-      imgsz: parseInt(document.getElementById('export-imgsz')?.value || '640'),
-      half:  false,
+      imgsz:       parseInt(document.getElementById('export-imgsz')?.value || '640'),
+      half:        false,
+      int8:        document.getElementById('export-int8')?.checked || false,
+      hw_arch:     document.getElementById('export-hw-arch')?.value || 'hailo8l',
+      custom_name: (document.getElementById('export-custom-name')?.value || '').trim(),
     });
     result.innerHTML = `
       <div class="tag green mb-12">✓ Export complete</div>

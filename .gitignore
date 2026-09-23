@@ -20,8 +20,40 @@ __pycache__/
 .venv/
 venv/
 
+# PaddleOCR sidecar runtime (its own interpreter — see backend/core/paddle_env.py).
+# ~2 GB of CUDA DLLs; rebuilt from requirements-paddle.txt, never committed.
+.venv-paddle/
+
+# The vendored PaddleOCR SOURCE (third_party/PaddleOCR/{configs,ppocr,tools,...}) IS
+# committed — ~10 MB and required to train. Only its runtime spill is ignored:
+third_party/PaddleOCR/output/
+third_party/PaddleOCR/pretrain_models/
+third_party/PaddleOCR/inference/
+# Pretrained checkpoints live in data/models/ocr/pretrain/ (data/ already ignored);
+# refetch with: python scripts/fetch_ppocr_pretrain.py
+
 # Runs / outputs
 runs/
 
 # Node
 node_modules/
+vendor/
+
+# ── Build artefacts and local scratch (added when the repo was first pushed) ──
+# PyInstaller output and the saved docker image: tens of GB, rebuildable.
+dist/
+build/
+*.tar
+*.tar.gz
+
+# Database BACKUPS. The `*.db` rule above does not catch these — the timestamp comes
+# after the extension — and they carry real user rows, password hashes included.
+*.db.bak-*
+
+# Sample/import fixtures and build logs kept beside the project.
+test_import/
+_build_log.txt
+_docker_build.log
+
+# Local tool state.
+.codex/

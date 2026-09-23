@@ -1,0 +1,162 @@
+# VisionForge OCR — base TEXT DETECTION config: PP-OCRv4 mobile (DBNet / PPLCNetV3).
+#
+# Detection finds the text boxes; recognition (the *_rec.yml configs) reads them. Unlike
+# recognition, detection is LANGUAGE-AGNOSTIC — a box of text is a box of text — so there
+# is one shared det config and one shared det checkpoint, not one per language.
+#
+# Input is the same Label.txt the converter already writes (PPOCRLabel det format:
+# "img_path \t [{transcription, points}, ...]"), split into det_train.txt / det_val.txt.
+#
+# Deviations from the upstream det config, for a few hundred images on one laptop GPU:
+#   distributed true -> false            (no multi-GPU launcher)
+#   num_workers 8/2  -> 0                (terminate() leaves no orphaned workers)
+#   batch_size       -> 4                (__PATCHED__; 8 OOMs a 4060 at 640x640)
+#   cal_metric_during_train false -> true (so the live curve has precision/recall/hmean)
+#   YAML anchors (&epoch_num) removed    (safe_load/safe_dump expands them anyway)
+#
+# Every field marked __PATCHED__ is overwritten by backend/services/ocr_config.py.
+Global:
+  model_name: PP-OCRv4_mobile_det
+  debug: false
+  use_gpu: true                     # __PATCHED__
+  epoch_num: 100                    # __PATCHED__
+  log_smooth_window: 20
+  print_batch_step: 10              # __PATCHED__ (scaled to dataset size)
+  save_model_dir: ./output/det      # __PATCHED__
+  save_epoch_step: 10
+  eval_batch_step: [0, 200]         # __PATCHED__
+  cal_metric_during_train: true
+  checkpoints: null
+  pretrained_model: null            # __PATCHED__ (local det checkpoint)
+  save_inference_dir: null
+  use_visualdl: false
+  infer_img: null
+  save_res_path: ./output/det/predicts.txt   # __PATCHED__
+  d2s_train_image_shape: [3, 640, 640]
+  distributed: false
+
+Architecture:
+  model_type: det
+  algorithm: DB
+  Transform: null
+  Backbone:
+    name: PPLCNetV3
+    scale: 0.75
+    det: true
+  Neck:
+    name: RSEFPN
+    out_channels: 96
+    shortcut: true
+  Head:
+    name: DBHead
+    k: 50
+    fix_nan: true
+
+Loss:
+  name: DBLoss
+  balance_loss: true
+  main_loss_type: DiceLoss
+  alpha: 5
+  beta: 10
+  ohem_ratio: 3
+
+Optimizer:
+  name: Adam
+  beta1: 0.9
+  beta2: 0.999
+  lr:
+    name: Cosine
+    learning_rate: 0.0001           # __PATCHED__ (see api/ocr_training.py: 0.001 collapses a fine-tune)
+    warmup_epoch: 2                 # __PATCHED__
+  regularizer:
+    name: L2
+    factor: 5.0e-05
+
+PostProcess:
+  name: DBPostProcess
+  thresh: 0.3
+  box_thresh: 0.6
+  max_candidates: 1000
+  unclip_ratio: 1.5
+
+Metric:
+  name: DetMetric
+  main_indicator: hmean
+
+Train:
+  dataset:
+    name: SimpleDataSet
+    data_dir: ./train_data/         # __PATCHED__
+    label_file_list:
+      - ./train_data/det_train.txt  # __PATCHED__
+    ratio_list: [1.0]
+    transforms:
+      - DecodeImage:
+          img_mode: BGR
+          channel_first: false
+      - DetLabelEncode: null
+      - IaaAugment:
+          augmenter_args:
+            - type: Fliplr
+              args:
+                p: 0.5
+            - type: Affine
+              args:
+                rotate: [-10, 10]
+            - type: Resize
+              args:
+                size: [0.5, 3]
+      - EastRandomCropData:
+          size: [640, 640]
+          max_tries: 50
+          keep_ratio: true
+      - MakeBorderMap:
+          shrink_ratio: 0.4
+          thresh_min: 0.3
+          thresh_max: 0.7
+          total_epoch: 100          # __PATCHED__ (must equal epoch_num)
+      - MakeShrinkMap:
+          shrink_ratio: 0.4
+          min_text_size: 8
+          total_epoch: 100          # __PATCHED__
+      - NormalizeImage:
+          scale: 1./255.
+          mean: [0.485, 0.456, 0.406]
+          std: [0.229, 0.224, 0.225]
+          order: hwc
+      - ToCHWImage: null
+      - KeepKeys:
+          keep_keys: [image, threshold_map, threshold_mask, shrink_map, shrink_mask]
+  loader:
+    shuffle: true
+    drop_last: false
+    batch_size_per_card: 4          # __PATCHED__
+    num_workers: 0
+
+Eval:
+  dataset:
+    name: SimpleDataSet
+    data_dir: ./train_data/         # __PATCHED__
+    label_file_list:
+      - ./train_data/det_val.txt    # __PATCHED__
+    transforms:
+      - DecodeImage:
+          img_mode: BGR
+          channel_first: false
+      - DetLabelEncode: null
+      - DetResizeForTest: null
+      - NormalizeImage:
+          scale: 1./255.
+          mean: [0.485, 0.456, 0.406]
+          std: [0.229, 0.224, 0.225]
+          order: hwc
+      - ToCHWImage: null
+      - KeepKeys:
+          keep_keys: [image, shape, polys, ignore_tags]
+  loader:
+    shuffle: false
+    drop_last: false
+    batch_size_per_card: 1
+    num_workers: 0
+
+profiler_options: null

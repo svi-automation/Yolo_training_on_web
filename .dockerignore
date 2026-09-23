@@ -1,0 +1,38 @@
+# Keep the build context small and never copy Windows venvs / build artifacts / data.
+.venv/
+.venv-paddle/
+paddle_runtime/
+dist/
+build/
+*.spec
+
+# User data — provided at runtime via the ./data bind mount, not baked into the image.
+data/
+*.db
+*.db.bak-*
+
+# Python cruft
+__pycache__/
+*.pyc
+*.pyo
+
+# Root-level model/scratch files
+*.pt
+*.ts
+*.jpg
+*.jpeg
+*.png
+_test_*
+test_import/
+
+# Local env / git / IDE
+.env
+.git/
+.gitignore
+.mcp.json
+.claude/
+tests/
+*.md
+!DOCKER.md
+!vendor/mobile_sam.pt
+!vendor/sam2_b.pt

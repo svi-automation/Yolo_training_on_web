@@ -204,7 +204,26 @@ async def convert_project_to_yolo(
     if not image_files:
         raise ValueError("No images found in project directory.")
 
-    # Shuffle and split
+    # Pre-scan each image's class set so the split can guarantee every class is
+    # represented in val (and test) — a plain random split can leave rare classes
+    # out of val entirely, making their metrics meaningless.
+    img_classes: dict[str, set] = {}
+    for img_path in image_files:
+        stem = Path(img_path).stem
+        jp = os.path.join(ann_dir, f"{stem}.json")
+        cls_set = set()
+        if os.path.exists(jp):
+            try:
+                ann = parse_labelme_json(jp)
+                for sh in ann.get("shapes", []):
+                    lbl = sh.get("label")
+                    if lbl in label_map:
+                        cls_set.add(label_map[lbl])
+            except Exception:
+                pass
+        img_classes[img_path] = cls_set
+
+    # Shuffle and split by ratio.
     random.shuffle(image_files)
     n = len(image_files)
     n_val   = round(n * val_split)
@@ -215,6 +234,49 @@ async def convert_project_to_yolo(
         "val":   image_files[n_train:n_train + n_val],
         "test":  image_files[n_train + n_val:],
     }
+
+    all_classes = set().union(*img_classes.values()) if img_classes else set()
+
+    def _count(split: str, cls: int) -> int:
+        return sum(1 for p in splits[split] if cls in img_classes[p])
+
+    def _move(src: str, dst: str, cls: int) -> bool:
+        """Move one image carrying `cls` from src→dst, keeping ≥1 in src."""
+        for p in list(splits[src]):
+            if cls in img_classes[p] and _count(src, cls) > 1:
+                splits[src].remove(p)
+                splits[dst].append(p)
+                return True
+        return False
+
+    # Guarantee every class that has ≥2 images appears in BOTH train and val
+    # (and test when a test split is requested). Classes with a single image
+    # can only live in one split — left wherever they landed.
+    want_test = bool(splits["test"])
+    for cls in sorted(all_classes):
+        carriers = sum(1 for p in image_files if cls in img_classes[p])
+        if carriers < 2:
+            continue
+        if _count("val", cls) == 0:
+            _move("train", "val", cls)
+        if _count("train", cls) == 0:
+            _move("val", "train", cls)
+        if want_test and carriers >= 3 and _count("test", cls) == 0:
+            # Pull into test from whichever split can spare a carrier.
+            _move("train", "test", cls) or _move("val", "test", cls)
+
+    # Single-image classes must live in train (never waste the only sample on
+    # val/test where it can't be learned).
+    for cls in sorted(all_classes):
+        carrier_imgs = [p for p in image_files if cls in img_classes[p]]
+        if len(carrier_imgs) != 1:
+            continue
+        p = carrier_imgs[0]
+        for other in ("val", "test"):
+            if p in splits[other]:
+                splits[other].remove(p)
+                splits["train"].append(p)
+                break
 
     # Clear and recreate output dirs so stale files from prior runs don't linger
     for split in ("train", "val", "test"):
@@ -317,21 +379,21 @@ async def convert_project_to_yolo(
 
             counts[split] += 1
 
-    # Write dataset.yaml
+    # Write dataset.yaml — only reference test when it actually has images.
     yaml_path = os.path.join(dataset_dir, "dataset.yaml")
     task_key  = "segment" if is_seg else "detect"
+    test_line = "test:  images/test\n" if counts["test"] > 0 else ""
     yaml_content = f"""# VisionForge — Auto-generated YOLO dataset config
 path: {os.path.abspath(dataset_dir)}
 
 train: images/train
 val:   images/val
-test:  images/test
-
+{test_line}
 nc: {len(labels)}
 names: {json.dumps(labels)}
 task: {task_key}
 """
-    with open(yaml_path, "w") as f:
+    with open(yaml_path, "w", encoding="utf-8") as f:
         f.write(yaml_content)
 
     logger.info(

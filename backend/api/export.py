@@ -3,6 +3,8 @@ Export API — Export trained model to various formats
 """
 import os
 import re
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -15,15 +17,41 @@ from services.exporter import export_model
 
 router = APIRouter()
 
-SUPPORTED_FORMATS = ["pt", "onnx", "torchscript", "tflite", "coreml", "engine"]
+SUPPORTED_FORMATS = ["pt", "onnx", "torchscript", "tflite", "coreml", "engine", "openvino", "hef"]
+
+
+def _find_weights(output_dir: str) -> str | None:
+    """Find best.pt — prefers the most recently modified run subdirectory."""
+    if not os.path.isdir(output_dir):
+        return None
+    hits = []
+    for name in os.listdir(output_dir):
+        sub = os.path.join(output_dir, name)
+        if not os.path.isdir(sub):
+            continue
+        for rel in ["weights/best.pt", "best.pt"]:
+            p = os.path.join(sub, *rel.split("/"))
+            if os.path.isfile(p):
+                hits.append((os.path.getmtime(sub), p))
+                break
+    if hits:
+        return max(hits, key=lambda x: x[0])[1]
+    p = os.path.join(output_dir, "best.pt")
+    return p if os.path.isfile(p) else None
 
 
 class ExportRequest(BaseModel):
     run_id: int
-    format: str         # pt | onnx | tflite | coreml | engine | torchscript
-    imgsz: int = 640
+    format: str         # pt | onnx | tflite | coreml | engine | torchscript | openvino | hef
+    # None → use the size the run was TRAINED at. Exports bake in a fixed input size
+    # (OpenVINO/ONNX are static unless dynamic=True), and a model trained at 1280 detects
+    # nothing at 640 — so defaulting to a hardcoded 640 silently produces a dead model.
+    imgsz: Optional[int] = None
     half: bool = False  # FP16 quantization
     dynamic: bool = False
+    int8: bool = False  # INT8 quantization (openvino / tflite)
+    hw_arch: str = "hailo8l"  # hailo8 | hailo8l (for hef format)
+    custom_name: str = ""     # override output filename (empty = use project name)
 
 
 class ExportResponse(BaseModel):
@@ -47,28 +75,47 @@ async def export(data: ExportRequest, session: AsyncSession = Depends(get_sessio
     project = await session.get(Project, run.project_id)
     project_name = re.sub(r'[^\w\-]', '_', project.name) if project else f"project_{run.project_id}"
 
-    # YOLO saves weights one level deeper: {output_dir}/weights/weights/best.pt
-    # but older/future runs may have {output_dir}/weights/best.pt — check both
-    candidates = [
-        os.path.join(run.output_dir, "weights", "weights", "best.pt"),
-        os.path.join(run.output_dir, "weights", "best.pt"),
-        os.path.join(run.output_dir, "best.pt"),
-    ]
-    best_pt = next((p for p in candidates if os.path.exists(p)), None)
+    # Use caller-supplied name if provided, otherwise fall back to project name
+    if data.custom_name and data.custom_name.strip():
+        export_name = re.sub(r'[^\w\-]', '_', data.custom_name.strip())
+    else:
+        export_name = project_name
+
+    best_pt = _find_weights(run.output_dir)
     if not best_pt:
         raise HTTPException(
             status_code=404,
-            detail=f"best.pt not found (checked: {candidates[0]})"
+            detail=f"best.pt not found in {run.output_dir} — ensure the run completed successfully"
         )
 
-    result = await export_model(
-        model_path=best_pt,
-        fmt=data.format,
-        imgsz=data.imgsz,
-        half=data.half,
-        dynamic=data.dynamic,
-        project_name=project_name,
-    )
+    # INT8 quantization needs calibration images from the dataset.yaml.
+    dataset_yaml = run.dataset_path if getattr(run, "dataset_path", None) else ""
+
+    # Match the training size unless the caller deliberately overrides it.
+    train_imgsz = int(getattr(run, "imgsz", 0) or 640)
+    imgsz = int(data.imgsz or train_imgsz)
+    if imgsz != train_imgsz:
+        logger.warning(
+            f"Exporting run {run.id} at imgsz={imgsz} but it was trained at "
+            f"{train_imgsz}. The export bakes in a fixed input size — a mismatch usually "
+            f"destroys accuracy (a 1280-trained model detects nothing at 640)."
+        )
+    logger.info(f"Export run {run.id}: format={data.format} imgsz={imgsz} (trained at {train_imgsz})")
+
+    try:
+        result = await export_model(
+            model_path=best_pt,
+            fmt=data.format,
+            imgsz=imgsz,
+            half=data.half,
+            dynamic=data.dynamic,
+            project_name=export_name,
+            hw_arch=data.hw_arch,
+            int8=data.int8,
+            data=dataset_yaml,
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     return result
 
 
@@ -98,5 +145,7 @@ async def list_formats():
             {"id": "tflite",      "name": "TFLite",          "desc": "Mobile & embedded edge devices"},
             {"id": "coreml",      "name": "CoreML",          "desc": "Apple iOS / macOS devices"},
             {"id": "engine",      "name": "TensorRT",        "desc": "Maximum NVIDIA GPU performance"},
+            {"id": "openvino",    "name": "OpenVINO",        "desc": "Fastest on Intel CPU (batch/offline)"},
+            {"id": "hef",         "name": "Hailo HEF",       "desc": "Hailo-8/8L AI accelerator (Raspberry Pi)"},
         ]
     }

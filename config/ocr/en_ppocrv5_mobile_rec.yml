@@ -1,0 +1,161 @@
+# VisionForge OCR — base RECOGNITION config: PP-OCRv5 mobile, ENGLISH.
+# Structurally identical to the latin_PP-OCRv5 config it was copied from (English
+# is a subset of that charset); only model_name differs, so the logs and the run
+# table name the model that is actually training. The charset itself comes from
+# languages.json and is patched in per run.
+#
+# Same SVTR_LCNet / PPLCNetV3 / MultiHead(CTC+NRTR) family as the English and Thai bases,
+# so backend/services/ocr_config.py templates it with no special-casing.
+#
+# Why Latin-v5 for German rather than the german_dict.txt + rec_german_lite_train.yml pair
+# that ships with PaddleOCR:
+#   * that config is algorithm CRNN + MobileNetV3 + a plain CTCHead — the PP-OCR v2.0
+#     architecture. No NRTRHead, no MultiScaleSampler, height 32. Our templater (and the
+#     ONNX sidecar contract) assumes the v4/v5 MultiHead family.
+#   * no German PP-OCRv3/v4/v5 checkpoint is published (the v3 URL 404s); only an old
+#     v2.0 CRNN one is, and it is markedly weaker.
+#   * ppocrv5_latin_dict.txt (836 chars) fully covers German — ä ö ü ß Ä Ö Ü all present —
+#     and its pretrained checkpoint was trained against exactly this dict, so the
+#     recognition head loads intact. Pairing the 143-char german_dict with the Latin
+#     checkpoint would change the head's output width and throw those weights away.
+#
+# Every field marked __PATCHED__ is overwritten by backend/services/ocr_config.py.
+# Deviations from upstream (same rationale as the Thai base): distributed false,
+# num_workers 0, drop_last false, small batch — upstream targets a multi-GPU box and a
+# huge corpus; we target a few hundred crops on one laptop GPU. Anchors removed because
+# yaml.safe_load/safe_dump expands them anyway.
+Global:
+  model_name: en_PP-OCRv5_mobile_rec
+  debug: false
+  use_gpu: true                     # __PATCHED__
+  epoch_num: 75                     # __PATCHED__
+  log_smooth_window: 20
+  print_batch_step: 10              # __PATCHED__ (scaled to the dataset size)
+  save_model_dir: ./output/latin_rec  # __PATCHED__
+  save_epoch_step: 10
+  eval_batch_step: [0, 200]         # __PATCHED__
+  cal_metric_during_train: true
+  pretrained_model: null            # __PATCHED__
+  checkpoints: null
+  save_inference_dir: null
+  use_visualdl: false
+  infer_img: null
+  character_dict_path: ppocr/utils/dict/ppocrv5_latin_dict.txt   # __PATCHED__ (project dict.txt)
+  max_text_length: 25               # __PATCHED__ (mirrored into NRTRHead below)
+  infer_mode: false
+  use_space_char: true
+  distributed: false
+  save_res_path: ./output/rec/predicts_latin.txt                 # __PATCHED__
+  d2s_train_image_shape: [3, 48, 320]
+
+Optimizer:
+  name: Adam
+  beta1: 0.9
+  beta2: 0.999
+  lr:
+    name: Cosine
+    learning_rate: 0.0005           # __PATCHED__
+    warmup_epoch: 5                 # __PATCHED__
+  regularizer:
+    name: L2
+    factor: 3.0e-05
+
+Architecture:
+  model_type: rec
+  algorithm: SVTR_LCNet
+  Transform: null
+  Backbone:
+    name: PPLCNetV3
+    scale: 0.95
+  Head:
+    name: MultiHead
+    head_list:
+      - CTCHead:
+          Neck:
+            name: svtr
+            dims: 120
+            depth: 2
+            hidden_dims: 120
+            kernel_size: [1, 3]
+            use_guide: true
+          Head:
+            fc_decay: 1.0e-05
+      - NRTRHead:
+          nrtr_dim: 384
+          max_text_length: 25       # __PATCHED__ (must equal Global.max_text_length)
+
+Loss:
+  name: MultiLoss
+  loss_config_list:
+    - CTCLoss: null
+    - NRTRLoss: null
+
+PostProcess:
+  name: CTCLabelDecode
+
+Metric:
+  name: RecMetric
+  main_indicator: acc
+  ignore_space: false
+
+Train:
+  dataset:
+    name: MultiScaleDataSet
+    ds_width: false
+    data_dir: ./train_data/         # __PATCHED__
+    ext_op_transform_idx: 1
+    label_file_list:
+      - ./train_data/rec_train.txt  # __PATCHED__
+    transforms:
+      - DecodeImage:
+          img_mode: BGR
+          channel_first: false
+      - RecConAug:
+          prob: 0.5
+          ext_data_num: 2
+          image_shape: [48, 320, 3]   # __PATCHED__ — [h, w, c]
+          max_text_length: 25         # __PATCHED__
+      - RecAug: null
+      - MultiLabelEncode:
+          gtc_encode: NRTRLabelEncode
+      - KeepKeys:
+          keep_keys: [image, label_ctc, label_gtc, length, valid_ratio]
+  sampler:
+    name: MultiScaleSampler
+    scales:                         # __PATCHED__ — [w, h]; h is the rec height
+      - [320, 48]
+      - [256, 48]
+      - [192, 48]
+    first_bs: 4                     # __PATCHED__
+    fix_bs: false
+    divided_factor: [8, 16]
+    is_training: true
+  loader:
+    shuffle: true
+    batch_size_per_card: 4          # __PATCHED__
+    drop_last: false
+    num_workers: 0
+
+Eval:
+  dataset:
+    name: SimpleDataSet
+    data_dir: ./train_data/         # __PATCHED__
+    label_file_list:
+      - ./train_data/rec_val.txt    # __PATCHED__
+    transforms:
+      - DecodeImage:
+          img_mode: BGR
+          channel_first: false
+      - MultiLabelEncode:
+          gtc_encode: NRTRLabelEncode
+      - RecResizeImg:
+          image_shape: [3, 48, 320]   # __PATCHED__ — [3, h, w]; h MUST match sampler scales
+      - KeepKeys:
+          keep_keys: [image, label_ctc, label_gtc, length, valid_ratio]
+  loader:
+    shuffle: false
+    drop_last: false
+    batch_size_per_card: 4          # __PATCHED__
+    num_workers: 0
+
+profiler_options: null

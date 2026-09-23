@@ -1,0 +1,41 @@
+# VisionForge — DEPLOY compose (target machine, runs a pre-built image, NO source needed).
+#
+# Use this on a machine that only has: this file + a ./data folder + a Docker login to the
+# registry. It pulls the image instead of building it. The build-side file is
+# docker-compose.yml (keep that one on the build box).
+#
+# Prerequisite on the HOST: NVIDIA driver + NVIDIA Container Toolkit.
+#   docker run --rm --gpus all nvidia/cuda:12.8.0-base-ubuntu24.04 nvidia-smi   # verify GPU
+#
+# NEVER store a Docker access token in this file. Log in interactively instead:
+#   docker login -u <dockerhub-user>     (paste the token at the password prompt; it is not saved here)
+# Deploy:
+#   export VF_IMAGE=<dockerhub-user>/visionforge:latest   # (Windows PS: $env:VF_IMAGE=...)
+#   docker login -u <dockerhub-user>                       # private repo needs login to pull
+#   docker compose -f docker-compose.deploy.yml pull
+#   docker compose -f docker-compose.deploy.yml up -d
+#   docker compose -f docker-compose.deploy.yml logs -f    # first-run admin password here
+#
+# No config/ocr bind mount here: the target has no source, and mounting a missing host dir
+# over /app/config/ocr would hide the OCR base ymls that are baked into the image. The only
+# host state is ./data (images, annotations, datasets, models, DB).
+services:
+  visionforge:
+    image: ${VF_IMAGE:?set VF_IMAGE to <dockerhub-user>/visionforge:latest}
+    container_name: visionforge
+    pull_policy: always
+    ports:
+      - "8842:8842"
+    volumes:
+      - ./data:/app/data              # images, annotations, datasets, models, DB
+    environment:
+      - PORT=8842
+      - DEBUG=false
+      - DATABASE_URL=sqlite+aiosqlite:////app/data/visionforge.db
+      # Change this — it signs the session cookie.
+      - SECRET_KEY=change-me-in-production
+    gpus: all                 # requires the NVIDIA Container Toolkit on the host
+    # Dataloader workers pass batches through shared memory; Docker's 64 MB default
+    # kills a 1280px batch with a bus error. Needed whenever workers > 0.
+    shm_size: 2gb
+    restart: unless-stopped
