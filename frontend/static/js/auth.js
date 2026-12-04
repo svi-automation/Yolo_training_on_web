@@ -6,32 +6,109 @@ let _jobsPoller = null;
 // ── Sign in / out ───────────────────────────────────────────────────────────
 
 const REMEMBER_KEY = 'vf_remember_user';   // the USERNAME only — never the password
-let _authMode = 'signin';                  // 'signin' | 'signup'
+let _authMode = 'signin';                  // 'signin' | 'signup' | 'reset'
 
-/** Swap the single login form between signing in and registering. */
+const _AUTH_BTN = { signin: 'Sign in', signup: 'Create account', reset: 'Reset password' };
+
+/** Swap the single login form between signing in, registering and resetting. */
 function setAuthMode(mode) {
   _authMode = mode;
-  const signup = mode === 'signup';
+  const signup = mode === 'signup', reset = mode === 'reset', signin = mode === 'signin';
 
-  document.getElementById('tab-signin').classList.toggle('active', !signup);
+  document.getElementById('tab-signin').classList.toggle('active', signin);
   document.getElementById('tab-signup').classList.toggle('active', signup);
   document.getElementById('login-sub').textContent =
-    signup ? 'Create an account' : 'Sign in to continue';
-  document.getElementById('login-btn').textContent = signup ? 'Create account' : 'Sign in';
-  document.getElementById('pass-label').textContent = signup ? 'Choose a password' : 'Password';
+    signup ? 'Create an account' : reset ? 'Reset your password with your recovery code'
+                                         : 'Sign in to continue';
+  document.getElementById('login-btn').textContent = _AUTH_BTN[mode];
+  document.getElementById('pass-label').textContent =
+    signup ? 'Choose a password' : reset ? 'New password' : 'Password';
   document.getElementById('login-pass').setAttribute(
-    'autocomplete', signup ? 'new-password' : 'current-password');
+    'autocomplete', signin ? 'current-password' : 'new-password');
 
-  // "Remember me" is about an existing session; on sign-up we log you straight in.
-  document.getElementById('signup-extra').classList.toggle('hidden', !signup);
+  // "Remember me" is about an existing session; sign-up and reset log you straight in.
+  document.getElementById('signup-extra').classList.toggle('hidden', signin);
   document.getElementById('signup-note').classList.toggle('hidden', !signup);
-  document.getElementById('remember-row').classList.toggle('hidden', signup);
-  document.getElementById('remember-note').classList.toggle('hidden', signup);
-  document.getElementById('forgot-note').classList.toggle('hidden', signup);
+  document.getElementById('reset-extra').classList.toggle('hidden', !reset);
+  document.getElementById('reset-note').classList.toggle('hidden', !reset);
+  document.getElementById('remember-row').classList.toggle('hidden', !signin);
+  document.getElementById('remember-note').classList.toggle('hidden', !signin);
+  document.getElementById('forgot-note').classList.toggle('hidden', !signin);
 
   document.getElementById('login-error').style.display = 'none';
   document.getElementById('login-pass').value = '';
   document.getElementById('login-pass2').value = '';
+  document.getElementById('login-code').value = '';
+}
+
+async function doResetPassword() {
+  const btn = document.getElementById('login-btn');
+  const err = document.getElementById('login-error');
+  const username = document.getElementById('login-user').value.trim();
+  const recovery_code = document.getElementById('login-code').value.trim();
+  const new_password = document.getElementById('login-pass').value;
+  const fail = (msg) => { err.textContent = msg; err.style.display = 'block'; return false; };
+
+  err.style.display = 'none';
+  if (!username || !recovery_code) return fail('Enter your username and recovery code');
+  if (new_password !== document.getElementById('login-pass2').value)
+    return fail('The two passwords do not match');
+  if (new_password.length < 8) return fail('Password must be at least 8 characters');
+
+  btn.disabled = true;
+  btn.textContent = 'Resetting…';
+  try {
+    const r = await API.post('/api/auth/reset-password', { username, recovery_code, new_password });
+    Me = { id: r.id, username: r.username, role: r.role };
+    setAuthMode('signin');
+    hideLogin();
+    await startApp();
+    showRecoveryCode(r.recovery_code, 'Password reset. Your old recovery code is used up — here is the new one.');
+  } catch (e) {
+    fail(e.message || 'Reset failed');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = _AUTH_BTN[_authMode];
+  }
+  return false;
+}
+
+// ── Recovery code — shown once, the only way to reset without an admin ─────
+
+function showRecoveryCode(code, lead) {
+  openModal('Your recovery code', `
+    <div class="text-muted" style="font-size:12px;margin-bottom:10px">${_esc(lead)}</div>
+    <div style="font-family:'Space Mono',monospace;font-size:22px;text-align:center;
+                letter-spacing:2px;padding:14px;border:1px dashed var(--border);border-radius:8px;
+                user-select:all">${_esc(code)}</div>
+    <div class="text-muted" style="font-size:11px;margin:10px 0 14px">
+      Write it down or save it somewhere safe. It is shown <strong>only now</strong>.
+      Forgot your password? Login page → <em>Forgot password? Reset</em> → username + this code.
+      Each code works once; you get a new one after using it.
+    </div>
+    <div class="flex gap-8" style="justify-content:flex-end">
+      <button class="btn btn-secondary" onclick="navigator.clipboard?.writeText('${_esc(code)}')">Copy</button>
+      <button class="btn btn-primary" onclick="closeModal()">I saved it</button>
+    </div>`);
+}
+
+async function newRecoveryCode() {
+  if (!confirm('Create a new recovery code? Your old code will stop working.')) return;
+  try {
+    const { recovery_code } = await API.post('/api/auth/recovery-code', {});
+    showRecoveryCode(recovery_code, 'New recovery code created. The old one no longer works.');
+  } catch (e) { alert(e.message); }
+}
+
+/** Existing accounts predate recovery codes — offer one once after sign-in. */
+async function _offerRecoveryCode() {
+  try {
+    const { exists } = await API.get('/api/auth/recovery-code');
+    if (exists) return;
+    const { recovery_code } = await API.post('/api/auth/recovery-code', {});
+    showRecoveryCode(recovery_code,
+      'Your account has no recovery code yet. With it you can reset a forgotten password yourself.');
+  } catch (e) { /* not fatal */ }
 }
 
 /** Hide the Sign-up tab entirely when the admin has turned self-registration off. */
@@ -48,6 +125,7 @@ async function refreshSignupTab() {
 async function doLogin(ev) {
   ev.preventDefault();
   if (_authMode === 'signup') return doSignup();
+  if (_authMode === 'reset') return doResetPassword();
 
   const btn = document.getElementById('login-btn');
   const err = document.getElementById('login-error');
@@ -71,6 +149,7 @@ async function doLogin(ev) {
     document.getElementById('login-pass').value = '';
     hideLogin();
     await startApp();
+    _offerRecoveryCode();
   } catch (e) {
     err.textContent = e.message || 'Sign-in failed';
     err.style.display = 'block';
@@ -105,11 +184,14 @@ async function doSignup() {
   if (password.length < 8) return fail('Password must be at least 8 characters');
 
   try {
-    Me = await API.post('/api/auth/signup', { username, password });
+    const r = await API.post('/api/auth/signup', { username, password });
+    Me = { id: r.id, username: r.username, role: r.role };
     document.getElementById('login-pass').value = '';
     document.getElementById('login-pass2').value = '';
     hideLogin();
     await startApp();          // signup signs you in — no second trip through the form
+    if (r.recovery_code) showRecoveryCode(r.recovery_code,
+      'Account created. Keep this code — it lets you reset a forgotten password yourself.');
   } catch (e) {
     return fail(e.message || 'Could not create the account');
   } finally {
@@ -146,6 +228,20 @@ function showLogin() {
   }
 }
 
+/** Login page "Forgot password?" — files a request the admin sees on the Users page. */
+async function requestPwReset(ev) {
+  ev.preventDefault();
+  const username = (document.getElementById('login-user').value.trim()
+    || prompt('Username to reset:') || '').trim();
+  if (!username) return;
+  try {
+    await API.post('/api/auth/reset-request', { username });
+    alert(`Reset request sent for "${username}".\nAn admin will set a new password for you — ask them for it.`);
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
 function hideLogin() {
   document.getElementById('login-overlay').style.display = 'none';
 }
@@ -172,6 +268,8 @@ function openChangePasswordModal() {
     </div>
     <div id="cp-err" style="display:none;color:var(--error);font-size:12px;margin-bottom:8px"></div>
     <div class="flex gap-8" style="justify-content:flex-end">
+      <button class="btn btn-secondary" style="margin-right:auto" onclick="newRecoveryCode()"
+              title="For resetting a forgotten password from the login page">New recovery code</button>
       <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
       <button class="btn btn-primary" onclick="submitChangePassword()">Set new password</button>
     </div>`);
@@ -378,7 +476,8 @@ async function renderUsers(el) {
               <td style="font-weight:600">${_esc(u.username)}${u.id === Me.id ? ' <span class="text-muted">(you)</span>' : ''}</td>
               <td><span class="tag ${u.role === 'admin' ? 'purple' : 'muted'}">${u.role}</span></td>
               <td>${u.project_count}</td>
-              <td>${u.active ? '<span class="tag green">active</span>' : '<span class="tag muted">disabled</span>'}</td>
+              <td>${u.active ? '<span class="tag green">active</span>' : '<span class="tag muted">disabled</span>'}
+                  ${u.reset_requested ? `<span class="tag orange" title="requested ${u.reset_requested} UTC">🔑 reset requested</span>` : ''}</td>
               <td style="display:flex;gap:6px;flex-wrap:wrap">
                 <button class="btn btn-secondary btn-sm" onclick="openResetPwModal(${u.id}, '${_esc(u.username)}')">Reset password</button>
                 <button class="btn btn-secondary btn-sm" onclick="openAssignProjectModal(${u.id}, '${_esc(u.username)}')">Assign project</button>
@@ -494,6 +593,7 @@ async function resetPw(id) {
     await API.patch(`/api/auth/users/${id}`, { password: document.getElementById('rp-pass').value });
     closeModal();
     alert('Password updated.');
+    renderPage('users');     // drop the "reset requested" tag
   } catch (e) { alert(e.message); }
 }
 

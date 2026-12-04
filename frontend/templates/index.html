@@ -35,6 +35,13 @@
     <input class="form-input" id="login-user" autocomplete="username" autofocus
            style="margin-bottom:12px">
 
+    <!-- Reset only -->
+    <div id="reset-extra" class="hidden">
+      <label class="form-label">Recovery code</label>
+      <input class="form-input" id="login-code" autocomplete="off" placeholder="XXXX-XXXX-XXXX"
+             style="margin-bottom:12px;font-family:'Space Mono',monospace">
+    </div>
+
     <label class="form-label" id="pass-label">Password</label>
     <input class="form-input" id="login-pass" type="password" autocomplete="current-password"
            style="margin-bottom:12px">
@@ -70,7 +77,12 @@
 
     <div id="forgot-note"
          style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:12px;text-align:center;line-height:1.5">
-      Forgot your password? An admin can reset it for you from the Users page.
+      <a href="#" onclick="event.preventDefault();setAuthMode('reset')" style="color:rgba(255,255,255,0.6)">Forgot password? Reset</a>
+    </div>
+    <div id="reset-note" class="hidden"
+         style="font-size:10px;color:rgba(255,255,255,0.3);margin-top:12px;text-align:center;line-height:1.7">
+      <a href="#" onclick="event.preventDefault();setAuthMode('signin')" style="color:rgba(255,255,255,0.6)">← Back to sign in</a><br>
+      No recovery code? <a href="#" onclick="requestPwReset(event)" style="color:rgba(255,255,255,0.6)">Ask an admin to reset it</a>
     </div>
   </form>
 </div>
@@ -252,6 +264,10 @@
                      padding:5px 10px;border-radius:4px;font-size:12px;min-width:110px">
         <option value="">— All images —</option>
       </select>
+      <input id="ann-name-search" type="search" placeholder="🔍 Search filename…"
+             oninput="Annotator.searchName(this.value)"
+             style="background:#1a1a2e;border:1px solid rgba(255,255,255,0.15);color:#cdd6f4;
+                    padding:5px 10px;border-radius:4px;font-size:12px;width:170px">
       <span id="ann-filter-count" style="font-size:11px;color:rgba(255,255,255,0.35)"></span>
     </div>
 
@@ -613,11 +629,11 @@
 .staging-thumb:hover .stg-del-btn { opacity: 1 !important; }
 </style>
 
-<script src="/static/js/auth.js?v=8"></script>
-<script src="/static/js/app.js?v=136"></script>
+<script src="/static/js/auth.js?v=10"></script>
+<script src="/static/js/app.js?v=137"></script>
 <script src="/static/js/pipeline.js?v=9"></script>
 <script src="/static/js/annotations.js?v=14"></script>
-<script src="/static/js/training.js?v=68"></script>
+<script src="/static/js/training.js?v=70"></script>
 <script src="/static/js/annotator.js?v=23"></script>
 <script src="/static/js/ocr.js?v=12"></script>
 <script src="/static/js/ocr_annotator.js?v=13"></script>

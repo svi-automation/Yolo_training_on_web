@@ -21,9 +21,10 @@ sys.path.insert(0, str(REPO / "backend"))
 sys.stdout.reconfigure(encoding="utf-8")
 
 from core.auth import hash_password  # noqa: E402
-from core.config import settings, BASE_DIR  # noqa: E402
+from core.config import settings  # noqa: E402
 
-DB = str(Path(str(BASE_DIR)) / "visionforge.db")
+# Same DB the server uses — DATABASE_URL may point elsewhere (Docker: /app/data/visionforge.db).
+DB = settings.database_url.split(":///", 1)[1]
 
 
 def conn():

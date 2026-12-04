@@ -898,6 +898,19 @@ async def list_runs(project_id: int, session: AsyncSession = Depends(get_session
     return [TrainingRunResponse(**r.model_dump()) for r in result.scalars().all()]
 
 
+@router.get("/mlflow-links/{project_id}")
+async def mlflow_links(project_id: int):
+    """Which of this project's runs are in MLflow, and the UI address of each.
+
+    Backs the "MLflow ↗" buttons on the training page. MLflow off, down or slow comes
+    back as an empty map plus a reason — never as an error that breaks the page.
+    The client is synchronous, so it runs off the event loop.
+    """
+    import asyncio
+    from services.mlflow_tracking import run_links
+    return await asyncio.to_thread(run_links, project_id)
+
+
 @router.delete("/runs/{run_id}", status_code=204)
 async def delete_run(run_id: int, session: AsyncSession = Depends(get_session)):
     run = await session.get(TrainingRun, run_id)

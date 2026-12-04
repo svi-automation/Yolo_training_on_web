@@ -517,6 +517,11 @@ def _run_yolo_training(job: _Job, dataset_yaml: str, output_dir: str):
         device = "0" if torch.cuda.is_available() else "cpu"
 
     model = YOLO(model_variant)
+    # Ultralytics' own MLflow logger is ON by default and wakes up the moment mlflow
+    # is installed (requirements.txt now carries the client). Unguarded, it fails the
+    # run when no tracking server is configured — so it comes off here too.
+    from services.mlflow_tracking import strip_builtin
+    model.add_callback("on_pretrain_routine_start", strip_builtin)
 
     def on_epoch_end(trainer):
         if job.stop_event.is_set():

@@ -48,7 +48,8 @@ app.add_middleware(
 # ownership take Depends(current_user), which also verifies the user still exists.
 _PUBLIC_PATHS = {"/", "/health", "/favicon.ico",
                  "/api/auth/login", "/api/auth/logout",
-                 "/api/auth/signup", "/api/auth/signup-allowed"}
+                 "/api/auth/signup", "/api/auth/signup-allowed",
+                 "/api/auth/reset-request", "/api/auth/reset-password"}
 
 
 @app.middleware("http")

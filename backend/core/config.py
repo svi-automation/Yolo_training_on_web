@@ -35,6 +35,17 @@ class Settings(BaseSettings):
     # Example: http://192.168.1.50:8001
     remote_gpu_url: str = ""
 
+    # MLflow tracking for YOLO training (optional). Empty → off, and training is
+    # exactly as before. Example: http://192.168.137.66:5000
+    # Read from MLFLOW_TRACKING_URI in the environment or .env. A server that is
+    # down only turns tracking off for that run — see services/mlflow_tracking.py.
+    # Runs on the remote GPU worker (remote_gpu_url) are not tracked yet.
+    mlflow_tracking_uri: str = ""
+    # The MLflow address a BROWSER should open, for the "MLflow ↗" buttons on the
+    # training page. Only needed when it differs from the tracking URI — in Docker
+    # training may reach MLflow as http://mlflow:5000 while browsers need the host IP.
+    mlflow_ui_url: str = ""
+
     # ── PaddleOCR sidecar (OCR projects) ──────────────────────────────────────
     # Paddle runs in its own interpreter, never this one: its protobuf 3.20 pin
     # conflicts with onnx/openvino, and its CUDA 12.0 DLLs conflict with torch's

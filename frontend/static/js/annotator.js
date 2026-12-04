@@ -31,6 +31,8 @@ const Annotator = (() => {
   let _clipboard = [];       // copied shape snapshots {label, shape_type, points}
   let _clipboardSrc = null;  // {imageId, w, h} the copy came from — drives paste scaling
   let _filterLabel = '';
+  let _nameQuery = '';      // filename search (case-insensitive substring)
+  let _nameTimer = null;
 
   const COLORS = ['#7C6FFF','#FF6B6B','#4ECDC4','#FFE66D','#A8E6CF','#FF8B94','#B5D8EB','#D4A5A5','#F7D794','#C3ACE8'];
   const labelColor = l => {
@@ -985,7 +987,7 @@ const Annotator = (() => {
   function _updateCounter() {
     const el = document.getElementById('ann-counter');
     const fn = document.getElementById('ann-filename');
-    const suffix = _filterLabel ? ` (filtered)` : '';
+    const suffix = (_filterLabel || _nameQuery) ? ` (filtered)` : '';
     if (el) el.textContent = `${_imgIdx + 1} / ${_images.length}${suffix}`;
     if (fn && _images[_imgIdx]) fn.textContent = _images[_imgIdx].filename;
   }
@@ -1103,6 +1105,9 @@ const Annotator = (() => {
     _shapes = []; _polyPts = []; _dirty = false; _selectedIdx = -1;
     _clipboard = []; _clipboardSrc = null;   // fresh clipboard per project
     _filterLabel = ''; _labelMap = {}; _allImages = [];
+    _nameQuery = ''; clearTimeout(_nameTimer);
+    const nameBox = document.getElementById('ann-name-search');
+    if (nameBox) nameBox.value = '';
 
     try {
       const proj = await API.get(`/api/projects/${projectId}`);
@@ -1475,9 +1480,7 @@ const Annotator = (() => {
       // Refresh in place: keep the current filter and position, just reflect new labels.
       try { _allImages = await API.get(`/api/images/${_projectId}`); } catch (e) {}
       try { _labelMap = await API.get(`/api/annotations/label-map/${_projectId}`); } catch (e) {}
-      _images = _filterLabel
-        ? _allImages.filter(img => (_labelMap[img.id] || []).includes(_filterLabel))
-        : [..._allImages];
+      _images = _filtered();
       if (_imgIdx >= _images.length) _imgIdx = Math.max(0, _images.length - 1);
       _buildThumbList();
       if (_images.length) await _loadImage(_imgIdx);
@@ -1670,22 +1673,36 @@ const Annotator = (() => {
     if (_ctxImgPos) pasteAt(_ctxImgPos[0], _ctxImgPos[1]);
   }
 
+  /** Images passing both the label filter and the filename search. */
+  function _filtered() {
+    const q = _nameQuery.toLowerCase();
+    return _allImages.filter(img =>
+      (!_filterLabel || (_labelMap[img.id] || []).includes(_filterLabel)) &&
+      (!q || img.filename.toLowerCase().includes(q)));
+  }
+
   async function applyFilter(label) {
     if (_dirty) await save();
     _filterLabel = label;
+    await _refilter();
+  }
 
-    if (!label) {
-      _images = [..._allImages];
-    } else {
-      _images = _allImages.filter(img => {
-        const labels = _labelMap[img.id] || [];
-        return labels.includes(label);
-      });
-    }
+  /** Filename search box — debounced so typing doesn't reload an image per keystroke. */
+  function searchName(q) {
+    clearTimeout(_nameTimer);
+    _nameTimer = setTimeout(async () => {
+      if (_dirty) await save();
+      _nameQuery = (q || '').trim();
+      await _refilter();
+    }, 250);
+  }
+
+  async function _refilter() {
+    _images = _filtered();
 
     const countEl = document.getElementById('ann-filter-count');
     if (countEl) {
-      countEl.textContent = label ? `${_images.length} / ${_allImages.length}` : '';
+      countEl.textContent = (_filterLabel || _nameQuery) ? `${_images.length} / ${_allImages.length}` : '';
     }
 
     _buildThumbList();
@@ -1701,7 +1718,7 @@ const Annotator = (() => {
     await _loadImage(0);
   }
 
-  return { open, close, save, prev, next, undo, redo, selectAll, setTool, applyFilter, aiLabel, aiLabelNew,
+  return { open, close, save, prev, next, undo, redo, selectAll, setTool, applyFilter, searchName, aiLabel, aiLabelNew,
            openClassConf, closeClassConf, resetClassConf, _setClassConf,
            copyShapes, pasteShapes, pasteAt, _canvasCtxPasteHere, deleteImage, _selectShape, _toggleSelect, _deleteSelected, _deleteShape, _editLabel, _goToImage, _showImgCtxMenu, _deleteCurrentCtxImg, _canvasCtxUndo, _canvasCtxDelShape, _canvasCtxDelImage, _canvasCtxEditLabel, _canvasCtxEditShape, _canvasCtxResetZoom };
 })();

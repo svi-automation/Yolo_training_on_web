@@ -104,6 +104,13 @@ async function renderTrain(el) {
                 <option value="segment">Instance Segmentation — pixel masks</option>
               </select>
             </div>
+            <div class="form-group" style="grid-column:1/-1">
+              <label class="form-label">Load config from run
+                <span style="color:var(--text-muted);font-size:10px">copies the settings only — starts from the pretrained model, not the run's weights</span>
+              </label>
+              <select class="form-select" id="cfg-load-run" onchange="loadConfigFromRun(this.value)">${runConfigOptions()}</select>
+              <div id="cfg-load-run-note" style="font-size:11px;color:var(--text-muted);margin-top:4px"></div>
+            </div>
             <div class="form-group adv-only">
               <label class="form-label">Model</label>
               <select class="form-select" id="cfg-model" onchange="onModelSelectChange(this.value)"></select>
@@ -679,7 +686,10 @@ async function renderTrain(el) {
 
     <!-- Previous Runs -->
     <div class="card">
-      <div class="card-header"><div class="card-title">Training History</div></div>
+      <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
+        <div class="card-title">Training History</div>
+        <span id="mlflow-status" style="font-size:12px"></span>
+      </div>
       <div class="card-body" style="padding:0">
         <table class="table">
           <thead><tr><th>#</th><th>Run</th><th>Type</th><th>Model / Backbone</th><th>Epochs</th><th>Metric</th><th>Status</th><th></th></tr></thead>
@@ -696,7 +706,7 @@ async function renderTrain(el) {
                   <td>${r.current_epoch}/${r.epochs}</td>
                   <td style="color:var(--accent);font-family:monospace">mAP ${r.best_map.toFixed(3)}</td>
                   <td><span class="tag ${runStatusTag(r.status)}">${r.status}</span></td>
-                  <td>${r.status !== 'running' ? `<button class="btn btn-danger btn-sm" onclick="deleteRun(${r.id})">Delete</button>` : ''}</td>
+                  <td style="white-space:nowrap"><span class="mlflow-link" data-run="${r.id}"></span>${r.status !== 'running' ? `<button class="btn btn-danger btn-sm" onclick="deleteRun(${r.id})">Delete</button>` : ''}</td>
                 </tr>`),
           ...anomalyRuns.map(r => `
                 <tr>
@@ -714,6 +724,10 @@ async function renderTrain(el) {
         </table>
       </div>
     </div>`;
+
+  // Not awaited: the table is already on screen, and MLflow being slow or down
+  // must not hold it up — the buttons simply appear when (and if) it answers.
+  fillMlflowLinks(State.activeProjectId);
 
   // Connect to whichever run is active
   if (activeRun) {
@@ -1083,6 +1097,47 @@ async function stopTraining(runId) {
   setStatus('STOPPING', 'training');
 }
 
+// "MLflow ↗" on each YOLO run that was tracked. One request for the whole table;
+// rows MLflow never saw (tracking off, run predates it) simply get no button.
+async function fillMlflowLinks(projectId) {
+  let res;
+  try { res = await API.get(`/api/training/mlflow-links/${projectId}`); }
+  catch (e) { res = { enabled: false, reason: 'MLflow status unavailable: ' + e.message }; }
+  // The page may have moved to another project while the request was out.
+  if (projectId !== State.activeProjectId) return;
+  _showMlflowStatus(res || {});
+  if (!res || !res.enabled) return;
+  const links = res.links || {};
+  document.querySelectorAll('.mlflow-link[data-run]').forEach(el => {
+    const url = links[el.dataset.run];
+    el.innerHTML = url
+      ? `<a class="btn btn-secondary btn-sm" style="margin-right:6px" href="${escapeHtml(url)}"
+            target="_blank" rel="noopener" title="Open this run in MLflow">MLflow ↗</a>`
+      : '';
+  });
+}
+
+// The header always says where MLflow stands. Buttons only appear on runs MLflow
+// has seen, so with tracking off — or before the first tracked run — the page
+// would otherwise show nothing, which reads as "there is no MLflow here".
+function _showMlflowStatus(res) {
+  const el = document.getElementById('mlflow-status');
+  if (!el) return;
+  const reason = escapeHtml(res.reason || '');
+  if (!res.enabled) {
+    el.innerHTML = `<span class="text-muted" title="${reason || 'Set MLFLOW_TRACKING_URI to track training runs'}">MLflow: off</span>`;
+    return;
+  }
+  const url = res.experiment_url || res.home_url;
+  const link = url
+    ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(url)}" target="_blank" rel="noopener"
+          title="${res.experiment_url ? "Open this project's runs in MLflow" : 'Open MLflow'}">MLflow ↗</a>`
+    : '';
+  el.innerHTML = res.reason
+    ? `<span style="color:#f59e0b;margin-right:6px" title="${reason}">⚠ MLflow not reachable</span>${link}`
+    : link;
+}
+
 async function deleteRun(runId) {
   if (!confirm(`Delete training run #${runId}? This cannot be undone.`)) return;
   try {
@@ -1391,7 +1446,72 @@ function onModelSelectChange(val) {
 
   let cfg;
   try { cfg = JSON.parse(run.config_json); } catch (e) { return; }
+  applyRunConfig(cfg);
+}
 
+/** "Load config from run" dropdown: copy a past run's settings WITHOUT warm-starting from
+ *  its weights. The model becomes the run's pretrained base (e.g. yolo26n-seg); a run that
+ *  was itself warm-started (model_variant is a .pt path) leaves the model choice alone. */
+function loadConfigFromRun(val) {
+  const run = (window._projectRuns || []).find(r => r.id === parseInt(val));
+  const sel = document.getElementById('cfg-load-run');
+  if (sel) sel.value = '';                  // action, not state — ready to pick again
+  if (!run || !run.config_json) return;
+  let cfg;
+  try { cfg = JSON.parse(run.config_json); } catch (e) { return; }
+
+  const taskSel = document.getElementById('cfg-task-mode');
+  if (cfg.task && taskSel && taskSel.value !== cfg.task) {
+    taskSel.value = cfg.task;
+    setTrainMode(cfg.task);
+  }
+  const base = baseModelOf(run);
+  if (base) {
+    for (const id of ['cfg-model', 'simple-model']) {
+      const m = document.getElementById(id);
+      if (m && [...m.options].some(o => o.value === base)) m.value = base;
+    }
+    onModelSelectChange(base);              // hides the custom-upload box, clears __run__
+  }
+  applyRunConfig(cfg);
+
+  const note = document.getElementById('cfg-load-run-note');
+  if (note) note.textContent = `Loaded config of ${runNameOf(run) || 'run #' + run.id}`
+    + (base ? ` — model ${base} (pretrained, not continuing its weights).`
+            : ' — could not tell its base model; pick the model yourself.');
+}
+
+/** A warm-started run stores a .pt path (…/train/V2/weights/best.pt). Follow V3 → V2 → V1
+ *  back to the pretrained variant it all started from; null if the chain leaves the project. */
+function baseModelOf(run, seen = new Set()) {
+  const mv = String(run.model_variant || '');
+  if (mv && !mv.includes('/') && !mv.startsWith('__')) return mv;
+  const m = mv.match(/\/train\/([^/]+)\/weights\/[^/]+\.pt$/);
+  if (!m || seen.has(run.id)) return null;
+  seen.add(run.id);
+  const parent = (window._projectRuns || []).find(r => runNameOf(r) === m[1]);
+  return parent ? baseModelOf(parent, seen) : null;
+}
+
+/** Short label for a run's model: "yolo26n-seg" or "↳ continued from V2". */
+function modelLabelOf(r) {
+  const m = String(r.model_variant || '').match(/\/train\/([^/]+)\/weights\//);
+  return m ? `↳ continued from ${m[1]}` : (r.model_variant || '');
+}
+
+/** Options for the "Load config from run" dropdown, newest first. */
+function runConfigOptions() {
+  const runs = (window._projectRuns || []).filter(r => r.config_json)
+    .slice().sort((a, b) => b.id - a.id);
+  return `<option value="">— choose a run —</option>` + runs.map(r => {
+    let task = '';
+    try { task = JSON.parse(r.config_json).task || ''; } catch (e) { }
+    return `<option value="${r.id}">${_esc(runNameOf(r) || 'Run #' + r.id)} — ${_esc(modelLabelOf(r))}`
+      + ` · ${task} · ${r.status}${r.best_map ? ` · mAP ${r.best_map.toFixed(3)}` : ''}</option>`;
+  }).join('');
+}
+
+function applyRunConfig(cfg) {
   // Restore EVERY field saved in config_json (basics + all advanced params).
   // setVal guards selects so an unknown stored option doesn't blank the control.
   const setVal = (id, v) => {
@@ -1411,7 +1531,12 @@ function onModelSelectChange(val) {
 
   // Basics
   setVal('cfg-epochs',   cfg.epochs);
-  setVal('cfg-batch',    cfg.batch_size);
+  if (cfg.batch_size != null) {             // -1 = auto batch → tick the Auto box instead
+    const auto = cfg.batch_size < 0;
+    setCheck('cfg-batch-auto', auto);
+    if (!auto) setVal('cfg-batch', cfg.batch_size);
+    _toggleAutoBatch();
+  }
   setVal('cfg-imgsz',    cfg.imgsz);
   setVal('cfg-device',   cfg.device);
   setVal('cfg-lr0',      cfg.lr0);

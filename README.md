@@ -116,6 +116,77 @@ Edit `config/default_config.yaml` to customize training hyperparameters.
 
 ---
 
+## 📈 MLflow tracking (optional)
+
+Off by default — with no tracking URI set, training behaves exactly as before.
+When on, every YOLO run is logged to an MLflow server: all training arguments,
+per-epoch metrics, the plots, `results.csv`, `args.yaml` and `weights/` (`best.pt`,
+`last.pt`). One experiment per project (its `{id}_{name}` folder), one run per
+training (`V1`, `V2`, …).
+
+Each run is tagged so it can be traced back:
+
+| tag | meaning |
+|---|---|
+| `visionforge.run_id` | the `trainingrun` row in VisionForge's database |
+| `visionforge.status` | `done` / `stopped` / `failed` |
+| `dataset.sha256` | hash of the label files + image names/sizes — changes when the data does |
+| `dataset.labels`, `dataset.images` | counts |
+
+`best/metrics/...` is the score of `best.pt` re-validated after the last epoch — the
+weights that actually ship.
+
+**1. Run a server** on a machine the training PC can reach (full `mlflow` package,
+in its own environment — not VisionForge's):
+
+```bash
+pip install mlflow
+mlflow server --backend-store-uri sqlite:///mlflow.db --artifacts-destination ./mlartifacts --host 0.0.0.0 --port 5000
+```
+
+`--artifacts-destination` makes clients upload weights through the server, so no
+shared drive is needed. Private-network IPs are accepted by default; if clients
+reach it by a hostname, add `--allowed-hosts <name>`.
+
+**2. Point VisionForge at it** — in `.env`, or the environment (`docker-compose.yml`
+has the line commented out):
+
+```
+MLFLOW_TRACKING_URI=http://<mlflow-host>:5000
+```
+
+Training only needs the client, `mlflow-skinny`, which is in `requirements.txt`.
+
+**3. Open runs from VisionForge.** Each tracked YOLO run in the training page's run
+table gets an **MLflow ↗** button that opens that run in MLflow in a new tab. Runs
+MLflow never saw get no button; with MLflow off or down the table is unchanged.
+
+If browsers reach MLflow at a different address than training does — typically
+Docker, where training uses the service name — set that address too:
+
+```
+MLFLOW_UI_URL=http://<host-ip>:5000
+```
+
+MLflow itself has no login: anyone who can reach its address can browse and
+delete runs. Keep it on the internal network, or behind a proxy that adds auth.
+
+**A server that is down never costs a training.** It is probed before the run; if it
+does not answer, the run trains without tracking and says so in its log. If it goes
+away mid-run, the first failed call turns tracking off for that run and training
+carries on.
+
+Ultralytics has its own MLflow logger, enabled by default and dormant only while
+mlflow is not installed. It is unguarded and fails the run when no server is
+configured, so VisionForge removes it from every trainer — local, subprocess and
+remote GPU worker alike.
+
+Not tracked yet: runs on the remote GPU worker (`REMOTE_GPU_URL`), and the frozen
+`.exe` until `mlflow-skinny` is added to `VisionForge.spec` (it trains normally, just
+without tracking).
+
+---
+
 ## 📡 API Endpoints
 
 | Method | Endpoint | Description |

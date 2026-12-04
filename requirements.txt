@@ -35,6 +35,9 @@ greenlet==3.3.2
 
 # ── YOLO / Ultralytics ───────────────────────────────────────
 ultralytics==8.4.14
+# MLflow CLIENT only (no server, no UI): logs training runs when MLFLOW_TRACKING_URI
+# is set. The server runs on its own host with the full `mlflow` package.
+mlflow-skinny==3.16.1
 onnx==1.21.0
 onnxruntime==1.24.2
 onnxsim==0.6.3

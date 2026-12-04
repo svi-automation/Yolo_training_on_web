@@ -13,6 +13,9 @@ from datetime import datetime
 from typing import Dict, Optional
 from loguru import logger
 
+#: Minutes without any worker output before a run is declared stuck and killed.
+STALL_MIN = 15
+
 
 class _UserStop(Exception):
     """Raised inside a YOLO callback to abort training immediately at a batch boundary."""
@@ -159,16 +162,46 @@ class TrainingManager:
 
         env = dict(os.environ, PYTHONUNBUFFERED="1")
         env["PYTHONPATH"] = backend_dir + os.pathsep + env.get("PYTHONPATH", "")
+        # Ultralytics downloads base weights (yolo11n-seg.pt, the AMP-check yolo26n.pt, fonts)
+        # into the cwd and its config dir. Keep them in the data dir: in Docker that is the
+        # bind mount, so they survive container recreation and don't fill the container disk
+        # (a full Docker disk fails training with "Insufficient free disk space").
+        from core.config import settings
+        yolo_home = os.path.join(settings.data_dir, ".ultralytics")
+        os.makedirs(os.path.join(yolo_home, "config"), exist_ok=True)   # must exist or Ultralytics falls back to /tmp
+        env.setdefault("YOLO_CONFIG_DIR", os.path.join(yolo_home, "config"))
+        env.setdefault("TORCH_HOME", os.path.join(yolo_home, "torch"))
         cmd = [sys.executable, worker, "--config", cfg_path]
         self._log(run_id, f"Spawning training worker (pid via {os.path.basename(sys.executable)})")
         try:
             proc = subprocess.Popen(
                 cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                text=True, bufsize=1, env=env, cwd=backend_dir,
+                text=True, bufsize=1, env=env, cwd=yolo_home,
             )
             self._procs[run_id] = proc
             saw_status = False
+
+            # Watchdog: a torch DataLoader can deadlock (all workers idle, main waiting on
+            # a batch that never arrives — seen at 24 worker processes) and it has no
+            # timeout, so the run would sit at "epoch 3/200" forever holding the GPU.
+            # No output for STALL_MIN or 5 epochs (whichever is longer) → kill it.
+            last = [_time.time()]
+
+            def _watch():
+                while proc.poll() is None:
+                    _time.sleep(30)
+                    spe = (self._metrics.get(run_id) or {}).get("sec_per_epoch") or 0
+                    limit = max(STALL_MIN * 60, 5 * float(spe))
+                    if _time.time() - last[0] > limit and proc.poll() is None:
+                        self._log(run_id, f"❌ No progress for {int(limit // 60)} min — training "
+                                          f"looks stuck (DataLoader deadlock?). Killing the worker. "
+                                          f"Retry with fewer workers (e.g. 4).")
+                        proc.kill()
+                        return
+            threading.Thread(target=_watch, daemon=True).start()
+
             for line in proc.stdout:                       # blocks until EOF
+                last[0] = _time.time()
                 line = line.rstrip("\n")
                 if not line:
                     continue
@@ -214,6 +247,11 @@ class TrainingManager:
 
     def _train_blocking(self, run_id: int, config: dict, dataset_yaml: str, output_dir: str):
         import torch
+        from core.config import settings as _settings
+        from services.mlflow_tracking import TrainingTracker
+        # Inert unless a tracking URI is configured; see services/mlflow_tracking.py.
+        tracker = TrainingTracker(_settings.mlflow_tracking_uri, lambda m: self._log(run_id, m))
+        model = None
         try:
             from ultralytics import YOLO
 
@@ -239,6 +277,12 @@ class TrainingManager:
 
             self._log(run_id, f"Loading model: {model_name}")
             model = YOLO(model_name)
+
+            # Ultralytics ships its own MLflow logger, ON by default and dormant only
+            # while mlflow is not installed. It is unguarded — a tracking server that
+            # is down crashes the run — so it comes off every trainer, tracking or not.
+            from services.mlflow_tracking import strip_builtin
+            model.add_callback("on_pretrain_routine_start", strip_builtin)
 
             # ── Single per-epoch callback: metrics + ETA ──────────────────────
             _epoch_times: list = []
@@ -488,6 +532,54 @@ class TrainingManager:
                 train_args["data"] = tiled_yaml
                 self._log(run_id, f"Using tiled dataset: {tiled_yaml}")
 
+            # ── MLflow (optional) ─────────────────────────────────────────────
+            # Started last, once train_args are final (tiling may have swapped the
+            # dataset), so the run records exactly what was trained.
+            if tracker.uri:
+                from services.mlflow_tracking import (
+                    dataset_fingerprint, experiment_name, host)
+                try:
+                    fp = dataset_fingerprint(dataset_yaml)
+                except Exception as _e:
+                    fp = {"dataset.sha256": f"unavailable: {_e}"}
+                tags = {
+                    "visionforge.run_id": run_id,
+                    "visionforge.project_id": config.get("project_id", ""),
+                    "visionforge.model": model_name,
+                    "visionforge.task": task,
+                    "host": host(),
+                    **fp,
+                }
+                if train_args.get("data") != dataset_yaml:
+                    tags["dataset.tiled"] = "true"
+                if tracker.start(experiment_name(output_dir, config.get("project_id")),
+                                 train_args.get("name", "weights"),
+                                 params={**train_args, "model": model_name},
+                                 tags=tags):
+                    tracker.log_dataset(fp)
+                    _last_step = [None]
+
+                    def _mlflow_epoch(trainer):
+                        m = dict(trainer.metrics or {})
+                        if _last_step[0] == trainer.epoch:
+                            # Ultralytics fires this once more after final_eval()
+                            # re-validates best.pt, at the same epoch. Those are the
+                            # scores of the weights that ship: kept as their own
+                            # best/... series, not a second point on the last epoch.
+                            tracker.log_metrics({f"best/{k}": v for k, v in m.items()},
+                                                step=trainer.epoch)
+                            return
+                        _last_step[0] = trainer.epoch
+                        # Validation metrics, plus the train losses and learning rates
+                        # the curves are read against.
+                        try:
+                            m.update(trainer.label_loss_items(trainer.tloss, prefix="train"))
+                        except Exception:
+                            pass
+                        m.update(getattr(trainer, "lr", None) or {})
+                        tracker.log_metrics(m, step=trainer.epoch)
+                    model.add_callback("on_fit_epoch_end", _mlflow_epoch)
+
             self._log(run_id, f"Starting YOLO training: {train_args}")
             model.train(**train_args)
 
@@ -525,6 +617,21 @@ class TrainingManager:
             self._set_status(run_id, "failed")
             self._log(run_id, f"❌ Training failed: {e}")
             logger.error(f"Training run {run_id} failed: {e}")
+
+        finally:
+            # After the status is final, so the UI already shows done/stopped/failed
+            # while the weights upload. A stopped or failed run is closed too —
+            # otherwise it sits as RUNNING in MLflow forever.
+            if tracker.on:
+                final = self._metrics.get(run_id, {}) or {}
+                tracker.log_metrics(
+                    {k: final[k] for k in ("peak_vram_mb", "actual_batch",
+                                           "sec_per_epoch", "best_map50")
+                     if final.get(k) is not None},
+                    step=int(final.get("epoch") or 0))
+                trainer_obj = getattr(model, "trainer", None) if model is not None else None
+                tracker.log_artifacts(getattr(trainer_obj, "save_dir", None))
+                tracker.end(self._status.get(run_id, "failed"))
 
     def _log(self, run_id: int, message: str):
         ts = datetime.utcnow().strftime("%H:%M:%S")

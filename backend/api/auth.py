@@ -3,7 +3,9 @@ Auth API — login, logout, whoami, and (admin-only) user management.
 """
 from __future__ import annotations
 
+import json
 import re
+import secrets
 from datetime import datetime
 from typing import List, Optional
 
@@ -54,6 +56,7 @@ class UserResponse(BaseModel):
     active: bool
     created_at: datetime
     project_count: int = 0
+    reset_requested: Optional[str] = None     # iso time of a pending forgot-password request
 
 
 class CreateUserRequest(BaseModel):
@@ -148,7 +151,8 @@ async def signup(data: SignupRequest, response: Response,
     # just an annoyance. Session-only cookie; "remember me" is a login-page choice.
     response.set_cookie(COOKIE_NAME, make_session(user.id), httponly=True, samesite="lax")
     logger.info(f"Sign-up: {name}")
-    return {"id": user.id, "username": user.username, "role": user.role}
+    return {"id": user.id, "username": user.username, "role": user.role,
+            "recovery_code": await _issue_recovery_code(session, name)}
 
 
 @router.put("/signup-allowed")
@@ -160,6 +164,125 @@ async def set_signup_allowed(payload: dict,
     await _set(session, SIGNUP_KEY, "1" if allowed else "0")
     logger.info(f"Self sign-up {'enabled' if allowed else 'disabled'}")
     return {"allowed": allowed}
+
+
+# ── Forgot password → ask an admin ───────────────────────────────────────────
+# No email on a LAN box, so a stranger-facing "reset" cannot prove who is asking. The
+# login page files a request; the admin sees it on the Users page and sets a new password,
+# which clears it. Stored as one AppSetting JSON blob {username: iso time} — no migration.
+
+RESET_KEY = "reset_requests"
+
+
+async def _reset_requests(session: AsyncSession) -> dict:
+    from api.settings import _get
+    try:
+        return json.loads(await _get(session, RESET_KEY) or "{}")
+    except ValueError:
+        return {}
+
+
+async def _clear_reset_request(session: AsyncSession, username: str) -> None:
+    from api.settings import _set
+    reqs = await _reset_requests(session)
+    if reqs.pop(username, None) is not None:
+        await _set(session, RESET_KEY, json.dumps(reqs))
+
+
+class ResetRequest(BaseModel):
+    username: str
+
+
+@router.post("/reset-request")
+async def reset_request(data: ResetRequest, session: AsyncSession = Depends(get_session)):
+    """Public. Same answer whether or not the user exists — no username probing."""
+    from api.settings import _set
+    name = data.username.strip()
+    user = (await session.execute(select(User).where(User.username == name))).scalars().first()
+    if user and user.active:
+        reqs = await _reset_requests(session)
+        reqs[name] = datetime.utcnow().isoformat(timespec="seconds")
+        await _set(session, RESET_KEY, json.dumps(reqs))
+        logger.info(f"Password reset requested for '{name}'")
+    return {"status": "requested"}
+
+
+# ── Self-service reset with a recovery code ──────────────────────────────────
+# Without email the only thing that proves "this is really you" is something you were
+# given while signed in. Each user gets a one-time recovery code (stored only as a
+# pbkdf2 hash in one AppSetting JSON blob — no migration). Username + code → new password;
+# the code is then burned and a fresh one issued. 48 random bits behind 200k-round pbkdf2
+# makes guessing it over the network hopeless, so no rate limiter.
+
+RECOVERY_KEY = "recovery_codes"
+
+
+async def _issue_recovery_code(session: AsyncSession, username: str) -> str:
+    from api.settings import _get, _set
+    try:
+        codes = json.loads(await _get(session, RECOVERY_KEY) or "{}")
+    except ValueError:
+        codes = {}
+    raw = secrets.token_hex(6).upper()
+    code = f"{raw[:4]}-{raw[4:8]}-{raw[8:]}"
+    codes[username] = hash_password(code)
+    await _set(session, RECOVERY_KEY, json.dumps(codes))
+    return code
+
+
+async def _recovery_hash(session: AsyncSession, username: str) -> str:
+    from api.settings import _get
+    try:
+        return json.loads(await _get(session, RECOVERY_KEY) or "{}").get(username, "")
+    except ValueError:
+        return ""
+
+
+@router.get("/recovery-code")
+async def has_recovery_code(user: User = Depends(current_user),
+                            session: AsyncSession = Depends(get_session)):
+    return {"exists": bool(await _recovery_hash(session, user.username))}
+
+
+@router.post("/recovery-code")
+async def new_recovery_code(user: User = Depends(current_user),
+                            session: AsyncSession = Depends(get_session)):
+    """Signed in → (re)generate your code. Shown once; the old one stops working."""
+    code = await _issue_recovery_code(session, user.username)
+    logger.info(f"Recovery code issued: {user.username}")
+    return {"recovery_code": code}
+
+
+class ResetPasswordRequest(BaseModel):
+    username: str
+    recovery_code: str
+    new_password: str
+
+
+@router.post("/reset-password")
+async def reset_password(data: ResetPasswordRequest, response: Response,
+                         session: AsyncSession = Depends(get_session)):
+    """Public. Forgot password → username + recovery code → new password, signed in."""
+    name = data.username.strip()
+    user = (await session.execute(select(User).where(User.username == name))).scalars().first()
+    stored = await _recovery_hash(session, name) if user else ""
+    code = data.recovery_code.strip().upper()
+    # Same message whichever part is wrong — do not reveal which usernames have codes.
+    if not user or not user.active or not stored or not verify_password(code, stored):
+        logger.warning(f"Failed password reset for '{name}'")
+        raise HTTPException(status_code=400, detail="Wrong username or recovery code")
+    _check_password(data.new_password)
+
+    user.password_hash = hash_password(data.new_password)
+    session.add(user)
+    await session.commit()
+    await _clear_reset_request(session, name)
+    new_code = await _issue_recovery_code(session, name)      # one-time: burn the used code
+
+    response.set_cookie(COOKIE_NAME, make_session(user.id), httponly=True, samesite="lax")
+    logger.info(f"Password reset with recovery code: {name}")
+    return {"id": user.id, "username": user.username, "role": user.role,
+            "recovery_code": new_code}
 
 
 # ── Set a new password for yourself ──────────────────────────────────────────
@@ -184,6 +307,7 @@ async def change_password(data: ChangePasswordRequest,
     user.password_hash = hash_password(data.new_password)
     session.add(user)
     await session.commit()
+    await _clear_reset_request(session, user.username)
     logger.info(f"Password reset by the user themselves: {user.username}")
     return {"status": "changed"}
 
@@ -199,12 +323,14 @@ async def me(user: User = Depends(current_user)):
 async def list_users(_: User = Depends(admin_user),
                      session: AsyncSession = Depends(get_session)):
     users = (await session.execute(select(User).order_by(User.id))).scalars().all()
+    reqs = await _reset_requests(session)
     out = []
     for u in users:
         n = len((await session.execute(
             select(Project).where(Project.owner_id == u.id)
         )).scalars().all())
-        out.append(UserResponse(**u.model_dump(), project_count=n))
+        out.append(UserResponse(**u.model_dump(), project_count=n,
+                                reset_requested=reqs.get(u.username)))
     return out
 
 
@@ -240,6 +366,7 @@ async def update_user(user_id: int, data: UpdateUserRequest,
     if data.password:
         _check_password(data.password)
         user.password_hash = hash_password(data.password)
+        await _clear_reset_request(session, user.username)
     if data.role is not None:
         if data.role not in ("admin", "user"):
             raise HTTPException(status_code=400, detail="role must be 'admin' or 'user'")
@@ -279,6 +406,13 @@ async def delete_user(user_id: int, admin: User = Depends(admin_user),
     for p in owned:
         p.owner_id = admin.id
         session.add(p)
+    name = user.username
     await session.delete(user)
     await session.commit()
-    logger.info(f"User deleted: {user.username} ({len(owned)} project(s) reassigned to {admin.username})")
+    # Drop their recovery code — otherwise a new account with the same name inherits it.
+    from api.settings import _get, _set
+    codes = json.loads(await _get(session, RECOVERY_KEY) or "{}")
+    if codes.pop(name, None) is not None:
+        await _set(session, RECOVERY_KEY, json.dumps(codes))
+    await _clear_reset_request(session, name)
+    logger.info(f"User deleted: {name} ({len(owned)} project(s) reassigned to {admin.username})")

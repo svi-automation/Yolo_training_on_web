@@ -23,6 +23,7 @@ import math
 import base64
 import shutil
 import random
+import re
 import asyncio
 from pathlib import Path
 from loguru import logger
@@ -174,6 +175,19 @@ def apply_ignore_mask(img_path: str, dst_path: str, ignore_shapes: list) -> None
 
 # ── Main converter ────────────────────────────────────────────────────────────
 
+# Synthetic copies made by the augmentation / copy-paste tools: aug_<n>_<orig>,
+# cp_<orig>, cp<n>_<orig>. Stripping the prefix gives the real board they came from.
+_SYNTHETIC_PREFIX = re.compile(r"^(?:aug_\d+_|cp\d*_)")
+
+
+def _board_of(path: str) -> str:
+    return _SYNTHETIC_PREFIX.sub("", Path(path).stem)
+
+
+def _is_synthetic(path: str) -> bool:
+    return bool(_SYNTHETIC_PREFIX.match(Path(path).stem))
+
+
 async def convert_project_to_yolo(
     project_id: int,
     img_dir: str,
@@ -223,38 +237,69 @@ async def convert_project_to_yolo(
                 pass
         img_classes[img_path] = cls_set
 
-    # Shuffle and split by ratio.
-    random.shuffle(image_files)
-    n = len(image_files)
-    n_val   = round(n * val_split)
-    n_test  = round(n * test_split)
-    n_train = n - n_val - n_test          # train gets any rounding remainder
-    splits = {
-        "train": image_files[:n_train],
-        "val":   image_files[n_train:n_train + n_val],
-        "test":  image_files[n_train + n_val:],
-    }
+    # Split by BOARD, not by file.
+    #
+    # Synthetic images (aug_<n>_<orig>, cp_<orig>, cp<n>_<orig>) are copies of a real
+    # board with a few defects moved or the frame warped. Splitting file by file puts a
+    # board in train and its copy in val, so val scores the model on boards it trained on.
+    # Measured on one CMU coating run: 36 of 83 val images had their exact board in train,
+    # and the reported mAP was inflated accordingly.
+    #
+    # So files are grouped by the board they came from and whole groups go to one split.
+    # A board's synthetic copies only ever TRAIN: in val/test they are dropped, because a
+    # metric computed on synthetic pixels says nothing about real parts. Projects with no
+    # synthetic files get one-image groups, i.e. exactly the old per-file split.
+    groups: dict[str, list] = {}
+    for p in image_files:
+        groups.setdefault(_board_of(p), []).append(p)
+    grp_classes = {b: set().union(*(img_classes[p] for p in ps)) for b, ps in groups.items()}
 
-    all_classes = set().union(*img_classes.values()) if img_classes else set()
+    # Fixed seed: the same boards land in val on every convert, so runs are comparable and
+    # synthetic images can be built only from train boards without leaking val defects.
+    keys = sorted(groups)
+    random.Random(project_id).shuffle(keys)
+    n_real = sum(1 for p in image_files if not _is_synthetic(p))
+    n_val = round(n_real * val_split)
+    n_test = round(n_real * test_split)
+
+    def _real(b: str) -> int:
+        return sum(1 for p in groups[b] if not _is_synthetic(p))
+
+    gsplits: dict[str, list] = {"train": [], "val": [], "test": []}
+    filled = {"val": 0, "test": 0}
+    for b in keys:
+        if _real(b) and filled["val"] < n_val:
+            gsplits["val"].append(b)
+            filled["val"] += _real(b)
+        elif _real(b) and filled["test"] < n_test:
+            gsplits["test"].append(b)
+            filled["test"] += _real(b)
+        else:
+            gsplits["train"].append(b)      # includes synthetic-only groups
+
+    all_classes = set().union(*grp_classes.values()) if grp_classes else set()
 
     def _count(split: str, cls: int) -> int:
-        return sum(1 for p in splits[split] if cls in img_classes[p])
+        return sum(1 for b in gsplits[split] if cls in grp_classes[b])
 
     def _move(src: str, dst: str, cls: int) -> bool:
-        """Move one image carrying `cls` from src→dst, keeping ≥1 in src."""
-        for p in list(splits[src]):
-            if cls in img_classes[p] and _count(src, cls) > 1:
-                splits[src].remove(p)
-                splits[dst].append(p)
+        """Move one board carrying `cls` from src→dst, keeping ≥1 in src.
+
+        Boards moving into val/test must have a real image — a synthetic-only group
+        would contribute nothing there once its synthetic files are dropped."""
+        for b in list(gsplits[src]):
+            if cls in grp_classes[b] and _count(src, cls) > 1 and (dst == "train" or _real(b)):
+                gsplits[src].remove(b)
+                gsplits[dst].append(b)
                 return True
         return False
 
-    # Guarantee every class that has ≥2 images appears in BOTH train and val
-    # (and test when a test split is requested). Classes with a single image
+    # Guarantee every class that has ≥2 boards appears in BOTH train and val
+    # (and test when a test split is requested). Classes on a single board
     # can only live in one split — left wherever they landed.
-    want_test = bool(splits["test"])
+    want_test = bool(gsplits["test"])
     for cls in sorted(all_classes):
-        carriers = sum(1 for p in image_files if cls in img_classes[p])
+        carriers = sum(1 for b in groups if cls in grp_classes[b])
         if carriers < 2:
             continue
         if _count("val", cls) == 0:
@@ -265,18 +310,45 @@ async def convert_project_to_yolo(
             # Pull into test from whichever split can spare a carrier.
             _move("train", "test", cls) or _move("val", "test", cls)
 
-    # Single-image classes must live in train (never waste the only sample on
+    # Single-board classes must live in train (never waste the only sample on
     # val/test where it can't be learned).
     for cls in sorted(all_classes):
-        carrier_imgs = [p for p in image_files if cls in img_classes[p]]
-        if len(carrier_imgs) != 1:
+        carriers = [b for b in groups if cls in grp_classes[b]]
+        if len(carriers) != 1:
             continue
-        p = carrier_imgs[0]
+        b = carriers[0]
         for other in ("val", "test"):
-            if p in splits[other]:
-                splits[other].remove(p)
-                splits["train"].append(p)
+            if b in gsplits[other]:
+                gsplits[other].remove(b)
+                gsplits["train"].append(b)
                 break
+
+    # Boards the user pinned to train: <ann_dir>/_force_train.txt, one image name per line
+    # ('#' comments ok). Their synthetic copies follow them. For defect types val has but
+    # train never saw — such a board teaches more in train than it measures in val.
+    # Applied last, so it wins over the class guarantees above.
+    force_path = os.path.join(ann_dir, "_force_train.txt")
+    if os.path.exists(force_path):
+        with open(force_path, encoding="utf-8") as f:
+            forced = {_board_of(ln.strip()) for ln in f if ln.strip() and not ln.lstrip().startswith("#")}
+        moved = 0
+        for s in ("val", "test"):
+            for b in [b for b in gsplits[s] if b in forced]:
+                gsplits[s].remove(b)
+                gsplits["train"].append(b)
+                moved += 1
+        logger.info(f"_force_train.txt: {moved} board(s) moved to train ({len(forced)} listed)")
+
+    splits = {
+        "train": [p for b in gsplits["train"] for p in groups[b]],
+        "val":   [p for b in gsplits["val"] for p in groups[b] if not _is_synthetic(p)],
+        "test":  [p for b in gsplits["test"] for p in groups[b] if not _is_synthetic(p)],
+    }
+    synthetic_dropped = sum(1 for s in ("val", "test") for b in gsplits[s]
+                            for p in groups[b] if _is_synthetic(p))
+    if synthetic_dropped:
+        logger.info(f"Split by board: {len(groups)} boards; {synthetic_dropped} synthetic "
+                    f"copies of val/test boards left out so evaluation stays on real images")
 
     # Clear and recreate output dirs so stale files from prior runs don't linger
     for split in ("train", "val", "test"):

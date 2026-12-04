@@ -96,6 +96,8 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 COPY vendor/hailo_dataflow_compiler-3.34.0-py3-none-linux_x86_64.whl /tmp/wheels/
 RUN --mount=type=cache,target=/root/.cache/pip \
     unset PIP_NO_CACHE_DIR && \
+    # Office proxy 403s apt's user agent over plain http; https gets through.
+    sed -i 's|http://|https://|g' /etc/apt/sources.list.d/ubuntu.sources && \
     apt-get update && apt-get install -y --no-install-recommends graphviz && \
     rm -rf /var/lib/apt/lists/* && \
     python3 -m venv /opt/venv-hailo && \

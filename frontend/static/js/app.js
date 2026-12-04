@@ -516,6 +516,7 @@ async function renderProjects(el) {
                   <button class="btn btn-secondary btn-sm" onclick="openSyncDataDialog(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Scan this project's data folder and import any images missing from the database">🔄 Sync</button>
                   <button class="btn btn-secondary btn-sm" onclick="openProjectSettings(${p.id})">⚙</button>
                   <button class="btn btn-secondary btn-sm" onclick="exportProject(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Download project as .vfproj">⬇ .vfproj</button>
+                  <button class="btn btn-secondary btn-sm" onclick="mergeVfprojInto(${p.id})" title="Add only the NEW images (+ their labels) from a .vfproj into this project — duplicate filenames / identical images are skipped">⬆ Add .vfproj</button>
                   ${p.task_type === 'ocr' ? '' :
                     `<button class="btn btn-secondary btn-sm" onclick="exportYoloDataset(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Download YOLO-ready ZIP (images + labels + classes.txt + data.yaml)">⬇ YOLO</button>`}
                   <button class="btn btn-danger btn-sm" onclick="deleteProject(${p.id}, '${p.name.replace(/'/g, "\\'")}')">Delete</button>
@@ -3532,7 +3533,12 @@ function setTrainMode(mode) {
   // Rebuild the Simple-mode model dropdown for this task (detect ↔ segment) too.
   if (typeof renderSimpleModelOptions === 'function') renderSimpleModelOptions();
   // Refresh the pre-run time/VRAM estimate when the model or task changes.
-  sel.onchange = () => { if (typeof refreshTrainEstimate === 'function') refreshTrainEstimate(); };
+  // Keep onModelSelectChange (custom upload + restoring a past run's config) — assigning
+  // onchange replaces the inline handler, which silently broke "load config from run".
+  sel.onchange = () => {
+    if (typeof onModelSelectChange === 'function') onModelSelectChange(sel.value);
+    if (typeof refreshTrainEstimate === 'function') refreshTrainEstimate();
+  };
   if (typeof refreshTrainEstimate === 'function') refreshTrainEstimate();
 
   for (const id of ['cfg-retina-masks-group', 'cfg-overlap-mask-group', 'cfg-mask-ratio-group']) {
@@ -4009,7 +4015,16 @@ async function exportYoloDataset(id, name) {
   }
 }
 
+// null → the next .vfproj creates a new project; a project id → merge new images into it.
+let _importIntoPid = null;
+
 function importProject() {
+  _importIntoPid = null;
+  document.getElementById('import-project-input')?.click();
+}
+
+function mergeVfprojInto(pid) {
+  _importIntoPid = pid;
   document.getElementById('import-project-input')?.click();
 }
 
@@ -4081,8 +4096,11 @@ async function onImportProjectFile(event) {
   const file = input.files && input.files[0];
   if (!file) return;
   input.value = '';
+  const intoPid = _importIntoPid;
+  _importIntoPid = null;
 
   _importModal();
+  if (intoPid) document.getElementById('vf-imp-phase').textContent = 'Adding new images to project…';
   const bar  = document.getElementById('vf-imp-bar');
   const pct  = document.getElementById('vf-imp-pct');
   const step = document.getElementById('vf-imp-step');
@@ -4100,7 +4118,7 @@ async function onImportProjectFile(event) {
 
     // Step 2: SSE stream
     await new Promise((resolve) => {
-      const es = new EventSource(`/api/projects/import/stream/${token}`);
+      const es = new EventSource(`/api/projects/import/stream/${token}` + (intoPid ? `?into=${intoPid}` : ''));
 
       es.onmessage = async (e) => {
         const d = JSON.parse(e.data);
@@ -4117,11 +4135,12 @@ async function onImportProjectFile(event) {
           pct.textContent = '100%';
 
           document.getElementById('vf-imp-progress-section').style.display = 'none';
-          document.getElementById('vf-imp-phase').textContent = '✓ Import complete';
+          document.getElementById('vf-imp-phase').textContent = d.merged ? '✓ New images added' : '✓ Import complete';
 
           const rows = [
             ['Project', d.name],
             ['Images imported', `${d.image_count} / ${d.images_total}`],
+            ...(d.merged ? [['Duplicates skipped', `${d.images_skipped_dup}`]] : []),
             ['Annotations', `${d.annotations_ok} imported`],
             ['Labels', (d.labels || []).join(', ') || '—'],
           ];

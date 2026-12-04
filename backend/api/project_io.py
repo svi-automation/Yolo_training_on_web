@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.background import BackgroundTask
 from loguru import logger
 
-from core.auth import current_user
+from core.auth import can_access_project, current_user
 from core.config import settings
 from core.database import get_session, Project, ImageRecord, User
 from core.paths import resolve_dir
@@ -268,9 +268,22 @@ async def import_upload(file: UploadFile = File(...)):
 
 
 @router.get("/import/stream/{token}")
-async def import_stream(token: str, session: AsyncSession = Depends(get_session),
+async def import_stream(token: str, into: Optional[int] = None,
+                        session: AsyncSession = Depends(get_session),
                         user: User = Depends(current_user)):
-    """SSE stream that validates, imports, and reports progress for a staged upload."""
+    """SSE stream that validates, imports, and reports progress for a staged upload.
+
+    into=<project_id> merges into that existing project instead of creating one: images
+    whose filename (or content MD5) the project already has are skipped, only the new
+    images' annotations are copied, and archive labels are matched case-insensitively
+    to the project's labels (unknown ones are appended)."""
+    target = None
+    if into is not None:
+        target = await session.get(Project, into)
+        if not target:
+            raise HTTPException(status_code=404, detail="Project not found")
+        if not can_access_project(user, target.owner_id):
+            raise HTTPException(status_code=403, detail="No access to this project")
     entry = _import_uploads.pop(token, None)
     if not entry:
         raise HTTPException(status_code=404, detail="Upload token not found or expired")
@@ -313,28 +326,65 @@ async def import_stream(token: str, session: AsyncSession = Depends(get_session)
         ann_entries = sorted(n for n in names if n.startswith("annotations/") and not n.endswith("/"))
         total_imgs = len(img_entries)
 
-        # ── 2. Create project row ─────────────────────────────────────────
-        yield _sse({"type": "progress", "percent": 5, "step": "Creating project…"})
-        proj_name = await _unique_name(session, manifest.get("name") or "Imported project")
-        project = Project(
-            name=proj_name,
-            description=manifest.get("description", "") or "",
-            labels=json.dumps(labels),
-            status=manifest.get("status", "created") or "created",
-            # Preserve project kind — older archives without these keys default to detection.
-            task_type=manifest.get("task_type") or "detection",
-            ocr_lang=manifest.get("ocr_lang") or "en",
-            # Without an owner the project is invisible to every non-admin account —
-            # the importer would see the images land and no project appear.
-            owner_id=user.id,
-        )
-        session.add(project)
-        await session.commit()
-        await session.refresh(project)
-        pid = project.id
+        label_map: dict[str, str] = {}      # archive label → project label (merge only)
+        skip_names: set[str] = set()
+        skip_md5: set[str] = set()
+        if target is not None:
+            # ── 2. Merge: reuse the project, work out what it already has ─────
+            yield _sse({"type": "progress", "percent": 5, "step": "Checking for duplicates…"})
+            project = target
+            pid = project.id
+            proj_name = project.name
+            img_dir = resolve_dir(settings.images_dir, pid, project.name, create=True)
+            ann_dir = resolve_dir(settings.annotations_dir, pid, project.name, create=True)
 
-        img_dir = resolve_dir(settings.images_dir, pid, project.name, create=True)
-        ann_dir = resolve_dir(settings.annotations_dir, pid, project.name, create=True)
+            proj_labels = json.loads(project.labels) if project.labels else []
+            by_lower = {l.lower(): l for l in proj_labels}
+            for l in labels:
+                if l.lower() not in by_lower:
+                    by_lower[l.lower()] = l
+                    proj_labels.append(l)
+                label_map[l] = by_lower[l.lower()]
+            labels = proj_labels
+
+            rows = (await session.execute(
+                select(ImageRecord.filename).where(ImageRecord.project_id == pid))).scalars().all()
+            on_disk = os.listdir(img_dir) if os.path.isdir(img_dir) else []
+            skip_names = {n.lower() for n in [*rows, *on_disk]}
+
+            def _hash_existing():
+                out = set()
+                for fn in on_disk:
+                    fp = os.path.join(img_dir, fn)
+                    if os.path.isfile(fp) and os.path.splitext(fn)[1].lower() in _IMG_EXTS:
+                        with open(fp, "rb") as f:
+                            out.add(hashlib.md5(f.read()).hexdigest())
+                return out
+            skip_md5 = await loop.run_in_executor(None, _hash_existing)
+        else:
+            # ── 2. Create project row ─────────────────────────────────────────
+            yield _sse({"type": "progress", "percent": 5, "step": "Creating project…"})
+            proj_name = await _unique_name(session, manifest.get("name") or "Imported project")
+            project = Project(
+                name=proj_name,
+                description=manifest.get("description", "") or "",
+                labels=json.dumps(labels),
+                status=manifest.get("status", "created") or "created",
+                # Preserve project kind — older archives without these keys default to detection.
+                task_type=manifest.get("task_type") or "detection",
+                ocr_lang=manifest.get("ocr_lang") or "en",
+                # Without an owner the project is invisible to every non-admin account —
+                # the importer would see the images land and no project appear.
+                owner_id=user.id,
+            )
+            session.add(project)
+            await session.commit()
+            await session.refresh(project)
+            pid = project.id
+
+            img_dir = resolve_dir(settings.images_dir, pid, project.name, create=True)
+            ann_dir = resolve_dir(settings.annotations_dir, pid, project.name, create=True)
+        imported_stems: set[str] = set()
 
         # ── 3. Extract images (thread) ────────────────────────────────────
         def _extract_images():
@@ -344,6 +394,9 @@ async def import_stream(token: str, session: AsyncSession = Depends(get_session)
                     loop.call_soon_threadsafe(queue.put_nowait,
                         {"type": "img_fail", "i": i, "reason": "empty name"})
                     continue
+                if filename.lower() in skip_names:
+                    loop.call_soon_threadsafe(queue.put_nowait, {"type": "img_skip", "i": i})
+                    continue
                 dest = os.path.join(img_dir, filename)
                 try:
                     img_data = _read_zip_entry(raw, zf, entry_name)
@@ -352,9 +405,13 @@ async def import_stream(token: str, session: AsyncSession = Depends(get_session)
                         {"type": "img_fail", "i": i, "filename": filename, "reason": "corrupt"})
                     continue
                 m = meta.get(filename, {})
-                if m.get("md5") and hashlib.md5(img_data).hexdigest() != m["md5"]:
+                digest = hashlib.md5(img_data).hexdigest()
+                if m.get("md5") and digest != m["md5"]:
                     loop.call_soon_threadsafe(queue.put_nowait,
                         {"type": "img_fail", "i": i, "filename": filename, "reason": "md5"})
+                    continue
+                if digest in skip_md5:      # same picture under another name
+                    loop.call_soon_threadsafe(queue.put_nowait, {"type": "img_skip", "i": i})
                     continue
                 try:
                     with open(dest, "wb") as f:
@@ -375,6 +432,7 @@ async def import_stream(token: str, session: AsyncSession = Depends(get_session)
         extracted = 0
         md5_failed = 0
         img_corrupt = 0
+        skipped_dup = 0
         last_pct = 5
 
         while True:
@@ -387,6 +445,7 @@ async def import_stream(token: str, session: AsyncSession = Depends(get_session)
                     filename=item["filename"], filepath=item["dest"],
                     width=item["w"], height=item["h"], annotated=item["annotated"],
                 ))
+                imported_stems.add(os.path.splitext(item["filename"])[0])
                 extracted += 1
                 if extracted % 100 == 0:
                     await session.commit()
@@ -395,6 +454,8 @@ async def import_stream(token: str, session: AsyncSession = Depends(get_session)
                     md5_failed += 1
                 else:
                     img_corrupt += 1
+            elif itype == "img_skip":
+                skipped_dup += 1
             elif itype == "imgs_done":
                 break
 
@@ -422,6 +483,11 @@ async def import_stream(token: str, session: AsyncSession = Depends(get_session)
                 base = os.path.basename(entry_name)
                 if not base:
                     continue
+                # Merge: only the annotations of images just imported — never overwrite
+                # the project's own _labels.txt or the labels of images it already had.
+                if target is not None and (not base.endswith(".json")
+                                           or os.path.splitext(base)[0] not in imported_stems):
+                    continue
                 dest = os.path.join(ann_dir, base)
                 try:
                     data = _read_zip_entry(raw, zf, entry_name)
@@ -431,6 +497,8 @@ async def import_stream(token: str, session: AsyncSession = Depends(get_session)
                 if base.endswith(".json"):
                     try:
                         payload = json.loads(data)
+                        for sh in payload.get("shapes", []) if label_map else []:
+                            sh["label"] = label_map.get(sh.get("label"), sh.get("label"))
                         stem = os.path.splitext(base)[0]
                         img_name = _match_image(stem, img_dir)
                         if img_name:
@@ -457,11 +525,15 @@ async def import_stream(token: str, session: AsyncSession = Depends(get_session)
             all_labels = labels + (["__ignore__"] if "__ignore__" not in labels else [])
             with open(os.path.join(ann_dir, "_labels.txt"), "w", encoding="utf-8") as f:
                 f.write("\n".join(all_labels))
+        if target is not None:
+            project.labels = json.dumps(labels)
+            session.add(project)
 
         await session.commit()
 
         logger.info(
-            f"Imported '{proj_name}' id={pid}: {extracted} images OK, "
+            f"Imported '{proj_name}' id={pid}{' (merge)' if target is not None else ''}: "
+            f"{extracted} images OK, {skipped_dup} duplicate-skipped, "
             f"{md5_failed} MD5-fail, {img_corrupt} corrupt, {ann_ok} annotations"
         )
         yield _sse({
@@ -471,6 +543,8 @@ async def import_stream(token: str, session: AsyncSession = Depends(get_session)
             "image_count": extracted,
             "images_total": total_imgs,
             "images_corrupt": md5_failed + img_corrupt,
+            "images_skipped_dup": skipped_dup,
+            "merged": target is not None,
             "annotations_ok": ann_ok,
             "annotations_skipped": ann_fail,
             "labels": labels,

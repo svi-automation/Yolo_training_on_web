@@ -42,9 +42,39 @@ services:
       - DATABASE_URL=sqlite+aiosqlite:////app/data/visionforge.db
       # Change this in production — it signs the session cookie.
       - SECRET_KEY=change-me-in-production
+      # MLflow tracking for YOLO training — the `mlflow` service below. Remove these
+      # two lines to turn it off. A server that is down only turns tracking off for
+      # that run; training carries on.
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      # What a BROWSER opens for the training page's "MLflow ↗" buttons. `mlflow` is
+      # a name only containers can resolve. localhost serves this PC; for other PCs
+      # on the line use this machine's IP, e.g. http://192.168.137.66:5000
+      - MLFLOW_UI_URL=http://localhost:5000
     gpus: all                 # requires the NVIDIA Container Toolkit on the host
     # PyTorch dataloader workers pass batches through shared memory. Docker's 64 MB
     # default is far too small for a 1280px batch, and the run dies mid-epoch with a
     # bus error / "unable to write to file </torch_...>". Needed whenever workers > 0.
     shm_size: 2gb
+    restart: unless-stopped
+
+  # MLflow tracking server for YOLO training runs. Optional — VisionForge starts and
+  # trains with or without it (deliberately no depends_on). Runs and weights live
+  # in ./data/mlflow, next to everything else VisionForge keeps.
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.16.1     # same version as the mlflow-skinny client
+    container_name: visionforge-mlflow
+    # --allowed-hosts: MLflow 3 refuses Host headers it does not know (DNS-rebinding
+    # protection). Its default lets localhost and private IPs in but NOT the service
+    # name, so without this every call from the visionforge container gets a 403.
+    # Add this PC's name here if people browse to MLflow by name.
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+      --host 0.0.0.0 --port 5000
+      --allowed-hosts mlflow,mlflow:5000,localhost:*,127.0.0.1:*,10.*,172.*,192.168.*
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data/mlflow:/mlflow
     restart: unless-stopped
