@@ -355,7 +355,7 @@ function _paintJobs(j, force) {
   if (!force && sig === _jobsSig && body.innerHTML) return;
   _jobsSig = sig;
 
-  const KIND = { yolo: '🎯 YOLO', anomaly: '🔦 Anomaly', ocr: '🔤 OCR', 'ocr-export': '📤 OCR export' };
+  const KIND = { yolo: 'YOLO', anomaly: 'Anomaly', ocr: 'OCR', 'ocr-export': 'OCR export' };
   const slotCopy = `runs admitted by free VRAM${vramTxt ? ' · ' + vramTxt : ''}`;
   const runCard = r => `
           <div class="flex-between" style="padding:6px 0">
@@ -373,7 +373,7 @@ function _paintJobs(j, force) {
   body.innerHTML = `
     <div class="card">
       <div class="card-header">
-        <span class="card-title">${running.length ? `🟢 Running now (${running.length})` : '⚪ GPU idle'}</span>
+        <span class="card-title">${running.length ? `Running now (${running.length})` : 'GPU idle'}</span>
         <span class="text-muted" style="font-size:11px">${slotCopy}</span>
       </div>
       <div class="card-body">
@@ -386,7 +386,7 @@ function _paintJobs(j, force) {
 
     <div class="card">
       <div class="card-header">
-        <span class="card-title">⏳ Waiting (${j.queue_length})</span>
+        <span class="card-title">Waiting (${j.queue_length})</span>
       </div>
       <div class="card-body" style="padding:${j.queue_length ? '0' : '16px'}">
         ${j.queue_length ? `
@@ -457,7 +457,7 @@ async function renderUsers(el) {
         </label>
         <div class="text-muted" style="font-size:11px">
           ${signup.allowed
-            ? '⚠ Anyone who can reach this server can create an account (as a plain user).'
+            ? 'Anyone who can reach this server can create an account (as a plain user).'
             : 'Only an admin can create accounts.'}
         </div>
       </div>
@@ -477,7 +477,7 @@ async function renderUsers(el) {
               <td><span class="tag ${u.role === 'admin' ? 'purple' : 'muted'}">${u.role}</span></td>
               <td>${u.project_count}</td>
               <td>${u.active ? '<span class="tag green">active</span>' : '<span class="tag muted">disabled</span>'}
-                  ${u.reset_requested ? `<span class="tag orange" title="requested ${u.reset_requested} UTC">🔑 reset requested</span>` : ''}</td>
+                  ${u.reset_requested ? `<span class="tag orange" title="requested ${u.reset_requested} UTC">reset requested</span>` : ''}</td>
               <td style="display:flex;gap:6px;flex-wrap:wrap">
                 <button class="btn btn-secondary btn-sm" onclick="openResetPwModal(${u.id}, '${_esc(u.username)}')">Reset password</button>
                 <button class="btn btn-secondary btn-sm" onclick="openAssignProjectModal(${u.id}, '${_esc(u.username)}')">Assign project</button>

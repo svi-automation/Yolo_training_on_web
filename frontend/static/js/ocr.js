@@ -23,7 +23,7 @@ async function renderOcrAnnotate(el) {
   el.innerHTML = `
     <div class="card">
       <div class="card-header">
-        <span class="card-title">🔤 OCR Annotation — ${proj.name}</span>
+        <span class="card-title">OCR Annotation — ${proj.name}</span>
         <span class="tag purple">${(proj.ocr_lang || 'en').toUpperCase()}</span>
       </div>
       <div class="card-body">
@@ -38,7 +38,7 @@ async function renderOcrAnnotate(el) {
             <button class="btn btn-secondary" onclick="ocrBatchAutoLabel('new')"
                     ${pending ? '' : 'disabled'}
                     title="Run the stock PP-OCR model only on images that have no boxes yet">
-              🤖 Auto-label New${pending ? ` (${pending})` : ''}
+              Auto-label New${pending ? ` (${pending})` : ''}
             </button>
             <button class="btn btn-secondary" onclick="ocrBatchAutoLabel('all')"
                     ${images.length ? '' : 'disabled'}
@@ -47,7 +47,7 @@ async function renderOcrAnnotate(el) {
             </button>
             <button class="btn btn-primary" onclick="openOcrAnnotator()"
                     ${images.length ? '' : 'disabled'}>
-              ✏ Open OCR Annotator
+              Open OCR Annotator
             </button>
           </div>
         </div>
@@ -108,7 +108,7 @@ async function renderOcrConvertCard(el) {
 
   el.innerHTML = `
     <div class="card">
-      <div class="card-header"><span class="card-title">📦 Build Recognition Dataset</span></div>
+      <div class="card-header"><span class="card-title">Build Recognition Dataset</span></div>
       <div class="card-body">
         <div class="text-muted" style="font-size:11px;margin-bottom:12px">
           Crops each transcribed quad, writes <code>rec_gt.txt</code>, and splits into
@@ -141,7 +141,7 @@ async function renderOcrConvertCard(el) {
             Include boxes marked “difficult”
           </label>
         </div>
-        <button class="btn btn-primary btn-full" onclick="runOcrConvert()">⚙ Build Dataset</button>
+        <button class="btn btn-primary btn-full" onclick="runOcrConvert()">Build Dataset</button>
         <div id="ocr-cv-report" style="margin-top:14px">
           ${info.converted ? _ocrReportHtml(info.report) : ''}
         </div>
@@ -163,13 +163,13 @@ function _ocrReportHtml(r) {
 
       ${r.leaked_images?.length ? `
         <div class="tag orange" style="display:block;margin-bottom:8px">
-          ⚠ ${r.leaked_images.length} image(s) appear in BOTH splits — val accuracy is not trustworthy.
+          ${r.leaked_images.length} image(s) appear in BOTH splits — val accuracy is not trustworthy.
         </div>` : ''}
 
       ${oov.length ? `
         <div style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);
                     border-radius:6px;padding:9px;margin-bottom:8px;font-size:11px">
-          <strong style="color:#f87171">⚠ ${oov.length} character(s) outside the charset.</strong>
+          <strong style="color:#f87171">${oov.length} character(s) outside the charset.</strong>
           PaddleOCR silently drops these, so the model can never learn them:
           <div style="margin-top:5px;font-family:'Space Mono',monospace">
             ${oov.map(o => `<span class="tag muted">${_esc(o.char)} ×${o.count}</span>`).join(' ')}
@@ -183,7 +183,7 @@ function _ocrReportHtml(r) {
         </div>` : `<div class="text-muted" style="font-size:11px">Nothing skipped.</div>`}
 
       <div style="margin-top:10px">
-        <button class="btn btn-secondary btn-sm" onclick="navigate('split')">🔍 Review crops →</button>
+        <button class="btn btn-secondary btn-sm" onclick="navigate('split')">Review crops →</button>
       </div>
     </div>`;
 }
@@ -249,14 +249,14 @@ async function renderOcrSplit(el) {
     <div class="section-gap"></div>
     <div class="card">
       <div class="card-header">
-        <span class="card-title">🟢 Train — ${info.train.length} crops</span>
+        <span class="card-title">Train — ${info.train.length} crops</span>
       </div>
       <div class="card-body">${grid(info.train)}</div>
     </div>
     <div class="section-gap"></div>
     <div class="card">
       <div class="card-header">
-        <span class="card-title">🔵 Val — ${info.val.length} crops</span>
+        <span class="card-title">Val — ${info.val.length} crops</span>
       </div>
       <div class="card-body">${grid(info.val)}</div>
     </div>`;
@@ -338,30 +338,30 @@ async function renderOcrTrain(el) {
     ${ocrRuntimeBanner(runtime)}
     ${!langInfo.pretrained_available ? `
       <div class="card" style="border-color:#f59e0b"><div class="card-body" style="font-size:12px">
-        ⚠ No pretrained checkpoint for <strong>${lang.toUpperCase()}</strong>. Fetch it:
+        No pretrained checkpoint for <strong>${lang.toUpperCase()}</strong>. Fetch it:
         <code>python scripts/fetch_ppocr_pretrain.py ${lang}</code>
       </div></div>` : ''}
     ${!ds.converted ? `
       <div class="card" style="border-color:#f59e0b"><div class="card-body" style="font-size:12px">
-        ⚠ No dataset yet — build one on the <a href="#" onclick="navigate('annotate');return false">Annotate</a> page.
+        No dataset yet — build one on the <a href="#" onclick="navigate('annotate');return false">Annotate</a> page.
       </div></div>` : ''}
 
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
-          <span class="card-title">${both ? '🔎+📖 Detection + Recognition'
-            : kind === 'det' ? '🔎 Text Detection Training'
-            : `⚙ Recognition Training — ${lang.toUpperCase()}`}</span>
+          <span class="card-title">${both ? '+Detection + Recognition'
+            : kind === 'det' ? 'Text Detection Training'
+            : `Recognition Training — ${lang.toUpperCase()}`}</span>
         </div>
         <div class="card-body">
           <!-- Two stages: detection finds the boxes, recognition reads them. Train each. -->
           <div style="display:flex;gap:6px;margin-bottom:14px">
             <button class="btn btn-sm ${mode === 'rec' ? 'btn-primary' : 'btn-secondary'}"
-                    style="flex:1" onclick="setOcrTrainKind('rec')">📖 Recognition</button>
+                    style="flex:1" onclick="setOcrTrainKind('rec')">Recognition</button>
             <button class="btn btn-sm ${mode === 'det' ? 'btn-primary' : 'btn-secondary'}"
-                    style="flex:1" onclick="setOcrTrainKind('det')">🔎 Detection</button>
+                    style="flex:1" onclick="setOcrTrainKind('det')">Detection</button>
             <button class="btn btn-sm ${mode === 'both' ? 'btn-primary' : 'btn-secondary'}"
-                    style="flex:1" onclick="setOcrTrainKind('both')">⚡ Both</button>
+                    style="flex:1" onclick="setOcrTrainKind('both')">Both</button>
           </div>
           <div class="text-muted" style="font-size:11px;margin-bottom:12px">
             ${both
@@ -370,7 +370,7 @@ async function renderOcrTrain(el) {
               ? 'Trains a box detector on your images. Use it when the stock detector misses boxes (skewed / faint / unusual text). Language-agnostic.'
               : 'Trains the reader for your language + charset. This is the usual one — the stock detector already finds most boxes.'}
           </div>
-          ${both ? '<div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);padding:2px 0 8px;border-bottom:1px solid rgba(255,255,255,0.06);margin-bottom:12px">📖 Recognition half</div>' : ''}
+          ${both ? '<div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);padding:2px 0 8px;border-bottom:1px solid rgba(255,255,255,0.06);margin-bottom:12px">Recognition half</div>' : ''}
 
           <div class="config-grid">
             <div class="form-group">
@@ -446,8 +446,7 @@ async function renderOcrTrain(el) {
           </div>` : `
           <button class="btn btn-secondary btn-sm" id="ocr-adv-btn"
                   onclick="toggleOcrAdvanced()" style="width:100%;margin-bottom:10px">
-            ⚙ Advanced ▾
-          </button>
+            Advanced           </button>
           <div id="ocr-adv" class="hidden">
             <div class="config-grid">
               <div class="form-group">
@@ -490,7 +489,7 @@ async function renderOcrTrain(el) {
           ${both ? `
           <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);
                       padding:10px 0 8px;border-bottom:1px solid rgba(255,255,255,0.06);margin:8px 0 12px">
-            🔎 Detection half
+            Detection half
           </div>
           <div class="config-grid">
             <div class="form-group">
@@ -539,15 +538,15 @@ async function renderOcrTrain(el) {
             </label>
           </div>
           ${active
-            ? `<button class="btn btn-danger btn-full" onclick="stopOcrRun(${active.id})">■ Stop Run ${active.id}</button>`
+            ? `<button class="btn btn-danger btn-full" onclick="stopOcrRun(${active.id})">Stop Run ${active.id}</button>`
             : both
-            ? `<button class="btn btn-primary btn-full" onclick="startOcrTrainingBoth()" ${canTrain?'':'disabled'}>▶ Start Both (det + rec)</button>`
-            : `<button class="btn btn-primary btn-full" onclick="startOcrTraining()" ${canTrain?'':'disabled'}>▶ Start Training</button>`}
+            ? `<button class="btn btn-primary btn-full" onclick="startOcrTrainingBoth()" ${canTrain?'':'disabled'}>Start Both (det + rec)</button>`
+            : `<button class="btn btn-primary btn-full" onclick="startOcrTraining()" ${canTrain?'':'disabled'}>Start Training</button>`}
         </div>
       </div>
 
       <div class="card">
-        <div class="card-header"><span class="card-title">📊 Live Metrics</span></div>
+        <div class="card-header"><span class="card-title">Live Metrics</span></div>
         <div class="card-body">
           ${kind === 'det'
             ? _ocrMetricBar('H-mean (F1)', 'acc', 'good') + _ocrMetricBar('Recall', 'ned', 'med')
@@ -579,7 +578,7 @@ async function renderOcrTrain(el) {
 
     <div class="section-gap"></div>
     <div class="card">
-      <div class="card-header"><span class="card-title">📜 Training Log</span></div>
+      <div class="card-header"><span class="card-title">Training Log</span></div>
       <div class="card-body"><div class="training-log" id="ocr-log"></div></div>
     </div>
 
@@ -600,7 +599,7 @@ async function renderOcrTrain(el) {
 // (right axis), over global steps. The single latest loss number tells you nothing about
 // whether the run is actually converging — the shape does.
 
-function _ocrChartCard(title = '📉 Loss Curve') {
+function _ocrChartCard(title = 'Loss Curve') {
   return `
     <div class="card">
       <div class="card-header">
@@ -642,7 +641,7 @@ function drawOcrChart(h) {
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   c.clearRect(0, 0, W, H);
-  c.fillStyle = '#0d0d1a';
+  c.fillStyle = '#11131a';
   c.fillRect(0, 0, W, H);
 
   if (!train.length) {
@@ -712,7 +711,7 @@ function drawOcrChart(h) {
     const stuck = first != null && last != null && last >= first;
     note.textContent = bits.join(' · ') + (h.source === 'train.log' ? ' · from train.log' : '');
     note.style.color = stuck ? 'var(--error)' : '';
-    if (stuck) note.textContent += ' · ⚠ loss not falling';
+    if (stuck) note.textContent += ' · loss not falling';
   }
 }
 
@@ -731,7 +730,7 @@ function _ocrRunsTable(runs) {
   if (!runs.length) return '';
   return `
     <div class="card">
-      <div class="card-header"><span class="card-title">🗂 Run History</span></div>
+      <div class="card-header"><span class="card-title">Run History</span></div>
       <div class="card-body" style="padding:0">
         <table class="table">
           <thead><tr><th>ID</th><th>Type</th><th>Status</th><th>Epochs</th><th>Best</th><th>ONNX</th><th></th></tr></thead>
@@ -739,11 +738,11 @@ function _ocrRunsTable(runs) {
             ${runs.map(r => `
               <tr>
                 <td>${r.id} <span class="text-muted" style="font-size:10px">${r.run_name}</span></td>
-                <td><span class="tag ${(r.kind||'rec')==='det'?'purple':'muted'}">${(r.kind||'rec')==='det'?'🔎 det':'📖 rec'}</span></td>
+                <td><span class="tag ${(r.kind||'rec')==='det'?'purple':'muted'}">${(r.kind||'rec')==='det'?'det':'rec'}</span></td>
                 <td><span class="tag ${_ocrStatusTag(r.status)}">${r.status}</span></td>
                 <td>${r.current_epoch}/${r.epochs}</td>
                 <td title="${(r.kind||'rec')==='det'?'H-mean (F1)':'accuracy'}">${(r.best_acc || 0).toFixed(3)}</td>
-                <td>${r.onnx_path ? '✅' : '—'}</td>
+                <td>${r.onnx_path ? '' : '—'}</td>
                 <td style="display:flex;gap:5px;flex-wrap:wrap">
                   ${!['running','exporting'].includes(r.status)
                     ? `<button class="btn btn-danger btn-sm" onclick="deleteOcrRun(${r.id})">Delete</button>` : ''}
@@ -780,10 +779,10 @@ function updateOcrWidthNote() {
 
   if (pct >= 95) {
     el.style.color = '';
-    el.textContent = `✓ ${w}px fits ${pct}% of your lines. ${detail}`;
+    el.textContent = `${w}px fits ${pct}% of your lines. ${detail}`;
   } else {
     el.style.color = 'var(--error)';
-    el.textContent = `⚠ ${w}px only fits ${pct}% of your lines — the rest get squashed ` +
+    el.textContent = `${w}px only fits ${pct}% of your lines — the rest get squashed ` +
                      `horizontally and will read back as nonsense. Suggested: ${s.autoW}px. ${detail}`;
   }
 }
@@ -798,7 +797,7 @@ function toggleOcrAdvanced() {
   const box = document.getElementById('ocr-adv');
   const btn = document.getElementById('ocr-adv-btn');
   const open = box.classList.toggle('hidden');
-  btn.innerHTML = open ? '⚙ Advanced ▾' : '⚙ Advanced ▴';
+  btn.innerHTML = open ? 'Advanced ' : 'Advanced ';
 }
 
 /** Read the recognition half of the form. Shared by the single and the combined start,
@@ -964,7 +963,7 @@ async function renderOcrResults(el) {
       <div id="ocr-res-body"></div>
     </div></div>
     <div class="section-gap"></div>
-    ${_ocrChartCard('📉 Training Curve')}`;
+    ${_ocrChartCard('Training Curve')}`;
   loadOcrResult();
 }
 
@@ -983,7 +982,7 @@ async function loadOcrResult() {
     </div>
     ${run.onnx_path ? `
       <button class="btn btn-secondary" onclick="evaluateOcr(${run.id})">
-        🔬 Verify ONNX vs training accuracy
+        Verify ONNX vs training accuracy
       </button>
       <div class="text-muted" style="font-size:11px;margin-top:6px">
         Re-scores the exported model over the val set. It should match the training
@@ -999,8 +998,8 @@ async function evaluateOcr(runId) {
   try {
     const r = await API.post(`/api/ocr/evaluate/${runId}`, {});
     const badge = r.consistent
-      ? '<span class="tag green">consistent ✓</span>'
-      : '<span class="tag orange">⚠ ONNX disagrees with training — export may be broken</span>';
+      ? '<span class="tag green">consistent </span>'
+      : '<span class="tag orange">ONNX disagrees with training — export may be broken</span>';
     out.innerHTML = `
       <div class="grid-4" style="gap:10px;margin-bottom:10px">
         ${_stat('ONNX Acc', r.onnx_acc.toFixed(3))}
@@ -1034,7 +1033,7 @@ async function renderOcrExport(el) {
   }
   el.innerHTML = `
     <div class="card">
-      <div class="card-header"><span class="card-title">📤 Export to ONNX</span></div>
+      <div class="card-header"><span class="card-title">Export to ONNX</span></div>
       <div class="card-body">
         <div class="text-muted" style="font-size:11px;margin-bottom:12px">
           Runs <code>export_model.py</code> then <code>paddle2onnx</code>, and writes a
@@ -1051,7 +1050,7 @@ async function renderOcrExport(el) {
           <label class="form-label">ONNX Name (optional)</label>
           <input class="form-input" id="ocr-exp-name" placeholder="e.g. my_model">
         </div>
-        <button class="btn btn-primary btn-full" onclick="runOcrExport()">📤 Export</button>
+        <button class="btn btn-primary btn-full" onclick="runOcrExport()">Export</button>
         <div id="ocr-exp-out" style="margin-top:12px"></div>
         <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08)">
           <div class="text-muted" style="font-size:11px;margin-bottom:8px">
@@ -1109,7 +1108,7 @@ async function runOcrExport() {
         clearInterval(poll);
         setStatus('READY', 'ready');
         out.innerHTML = d.status === 'done'
-          ? `<div class="tag green">✅ Exported. See the Results page to verify.</div>`
+          ? `<div class="tag green">Exported. See the Results page to verify.</div>`
           : `<div style="color:var(--error);font-size:12px">Export failed: ${_esc(d.error_message||'unknown')}</div>`;
       }
     }, 2000);
@@ -1142,7 +1141,7 @@ async function renderOcrInference(el) {
   _ocrInfFile = null; _ocrInfImg = null; _ocrInfBoxes = []; _ocrInfDrag = null;
   el.innerHTML = `
     <div class="card">
-      <div class="card-header"><span class="card-title">🔍 Test Model</span></div>
+      <div class="card-header"><span class="card-title">Test Model</span></div>
       <div class="card-body">
         <div id="ocr-inf-hint" class="text-muted" style="font-size:11px;margin-bottom:10px">
           Stock detector finds the text regions; your fine-tuned model reads them.
@@ -1152,7 +1151,7 @@ async function renderOcrInference(el) {
           <select class="form-select" id="ocr-inf-run" onchange="_ocrInfRunChanged()">
             ${usable.map(r => {
               const det = (r.kind || 'rec') === 'det';
-              return `<option value="${r.id}" data-kind="${det ? 'det' : 'rec'}">Run ${r.id} — ${r.run_name} — ${det ? '🔎 det' : '⚙ rec'} ${(r.best_acc||0).toFixed(3)}</option>`;
+              return `<option value="${r.id}" data-kind="${det ? 'det' : 'rec'}">Run ${r.id} — ${r.run_name} — ${det ? 'det' : 'rec'} ${(r.best_acc||0).toFixed(3)}</option>`;
             }).join('')}
           </select>
         </div>
@@ -1181,7 +1180,7 @@ async function renderOcrInference(el) {
           </div>
           <canvas id="ocr-inf-canvas" style="max-width:100%;border-radius:6px;cursor:crosshair;touch-action:none"></canvas>
         </div>
-        <button class="btn btn-primary btn-full" id="ocr-inf-btn" onclick="runOcrInfer()">🔍 Read</button>
+        <button class="btn btn-primary btn-full" id="ocr-inf-btn" onclick="runOcrInfer()">Read</button>
         <div id="ocr-inf-out" style="margin-top:14px"></div>
       </div>
     </div>`;
@@ -1204,7 +1203,7 @@ function _ocrInfRunChanged() {
   // The detector picker is for the rec pipeline only (det + rec together); a det-only run
   // IS the detector, and skip-detection bypasses it.
   if (detRow) detRow.style.display = (isDet || skipOn) ? 'none' : 'block';
-  if (btn) btn.textContent = isDet ? '🔎 Detect Boxes' : '🔍 Read';
+  if (btn) btn.textContent = isDet ? 'Detect Boxes' : 'Read';
   if (hint) hint.textContent = isDet
     ? 'Runs your trained detector and draws the boxes it finds — no text is read.'
     : 'Detector finds the text regions; your fine-tuned rec model reads them.';
@@ -1295,7 +1294,7 @@ function _ocrInfDrawCanvas() {
   });
   if (_ocrInfDrag) {
     const d = _ocrInfDrag;
-    ctx.strokeStyle = '#7C6FFF';
+    ctx.strokeStyle = '#38bdf8';
     ctx.strokeRect(Math.min(d.x0, d.x1), Math.min(d.y0, d.y1),
                    Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0));
   }
@@ -1358,7 +1357,7 @@ async function runOcrInfer() {
 function _ocrStub(title, msg) {
   return `
     <div class="card">
-      <div class="card-header"><span class="card-title">🔤 OCR — ${title}</span></div>
+      <div class="card-header"><span class="card-title">OCR — ${title}</span></div>
       <div class="card-body">
         <div class="empty-state">${msg}</div>
       </div>
@@ -1373,7 +1372,7 @@ function ocrRuntimeBanner(status) {
   return `
     <div class="card" style="border-color:var(--warn,#f59e0b)">
       <div class="card-body" style="font-size:12px">
-        <strong>⚠ PaddleOCR runtime not found.</strong>
+        <strong>PaddleOCR runtime not found.</strong>
         Labeling, auto-label and dataset conversion work; training and export need the
         sidecar interpreter.
         <div class="text-muted" style="margin-top:6px">

@@ -46,7 +46,7 @@ const OcrAnnotator = (() => {
   let _textClip = [];            // [{idx, text}]
   let _batchRunning = false, _batchCancel = false;   // batch auto-label
 
-  const ACCENT = '#7C6FFF';
+  const ACCENT = '#38bdf8';
   const HANDLE_HIT_PX = 8;       // corner grab radius, in canvas px (zoom-independent)
 
   // ── Coordinates ─────────────────────────────────────────────────────────────
@@ -118,7 +118,7 @@ const OcrAnnotator = (() => {
   function _render() {
     if (!_canvas) return;
     _ctx.clearRect(0, 0, _canvas.width, _canvas.height);
-    _ctx.fillStyle = '#12121e';
+    _ctx.fillStyle = '#16213e';
     _ctx.fillRect(0, 0, _canvas.width, _canvas.height);
 
     if (_img.naturalWidth) {
@@ -150,7 +150,7 @@ const OcrAnnotator = (() => {
       const [bx, by] = toCvs(s.points[0][0], s.points[0][1]);
       _ctx.fillStyle = col;
       _ctx.fillRect(bx, by - 13, 15, 13);
-      _ctx.fillStyle = '#0d0d1a';
+      _ctx.fillStyle = '#11131a';
       _ctx.font = 'bold 10px monospace';
       _ctx.fillText(String(i + 1), bx + 3, by - 3);
 
@@ -381,13 +381,13 @@ const OcrAnnotator = (() => {
       return;
     }
 
-    // Selection toolbar: pick many rows, delete them in one go. The per-row ☑ is for
-    // selection; "difficult" moved to its own ⚑ toggle so the two never get confused.
+    // Selection toolbar: pick many rows, delete them in one go. The per-row is for
+    // selection; "difficult" moved to its own toggle so the two never get confused.
     const nSel = _selected.size;
     const allOn = nSel === _shapes.length && nSel > 0;
     const toolbar = `
       <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:4px 6px;margin-bottom:5px;
-                  border-bottom:1px solid rgba(255,255,255,0.08);position:sticky;top:0;background:#0d0d1a;z-index:2">
+                  border-bottom:1px solid rgba(255,255,255,0.08);position:sticky;top:0;background:#11131a;z-index:2">
         <label style="display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;color:rgba(255,255,255,0.6)">
           <input type="checkbox" ${allOn ? 'checked' : ''}
                  onchange="OcrAnnotator._toggleSelectAll(this.checked)" style="cursor:pointer">
@@ -403,26 +403,26 @@ const OcrAnnotator = (() => {
         </button>
         <button onclick="OcrAnnotator.paste()" ${_clipboard.length ? '' : 'disabled'}
                 title="Paste copied boxes onto THIS image (same spot on the part, auto-scaled)"
-                style="background:${_clipboard.length ? 'rgba(124,111,255,0.18)' : 'rgba(255,255,255,0.05)'};
-                       border:1px solid ${_clipboard.length ? 'rgba(124,111,255,0.4)' : 'rgba(255,255,255,0.1)'};
-                       color:${_clipboard.length ? '#a99dff' : 'rgba(255,255,255,0.3)'};
+                style="background:${_clipboard.length ? 'rgba(56,189,248,0.18)' : 'rgba(255,255,255,0.05)'};
+                       border:1px solid ${_clipboard.length ? 'rgba(56,189,248,0.4)' : 'rgba(255,255,255,0.1)'};
+                       color:${_clipboard.length ? '#38bdf8' : 'rgba(255,255,255,0.3)'};
                        padding:3px 8px;border-radius:4px;cursor:${_clipboard.length ? 'pointer' : 'default'};font-size:11px">
-          📋 Paste${_clipboard.length ? ` (${_clipboard.length})` : ''}
+          Paste${_clipboard.length ? ` (${_clipboard.length})` : ''}
         </button>
         <button onclick="OcrAnnotator.pasteToAllRemaining()" ${_clipboard.length ? '' : 'disabled'}
                 title="Apply copied boxes to EVERY still-unlabeled image at once (auto-scaled, saved)"
-                style="background:${_clipboard.length ? 'rgba(124,111,255,0.12)' : 'rgba(255,255,255,0.05)'};
-                       border:1px solid ${_clipboard.length ? 'rgba(124,111,255,0.35)' : 'rgba(255,255,255,0.1)'};
-                       color:${_clipboard.length ? '#a99dff' : 'rgba(255,255,255,0.3)'};
+                style="background:${_clipboard.length ? 'rgba(56,189,248,0.12)' : 'rgba(255,255,255,0.05)'};
+                       border:1px solid ${_clipboard.length ? 'rgba(56,189,248,0.35)' : 'rgba(255,255,255,0.1)'};
+                       color:${_clipboard.length ? '#38bdf8' : 'rgba(255,255,255,0.3)'};
                        padding:3px 8px;border-radius:4px;cursor:${_clipboard.length ? 'pointer' : 'default'};font-size:11px">
-          📋→All
+          →All
         </button>
         <button onclick="OcrAnnotator.copyText()" ${_shapes.length ? '' : 'disabled'}
                 title="Copy the TEXT of selected boxes (or all). Paste applies each to the box at the same index on another image (box 1 → box 1)."
                 style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);
                        color:${_shapes.length ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.3)'};
                        padding:3px 8px;border-radius:4px;cursor:${_shapes.length ? 'pointer' : 'default'};font-size:11px">
-          🔤 Copy Text${nSel ? ` (${nSel})` : ''}
+          Copy Text${nSel ? ` (${nSel})` : ''}
         </button>
         <button onclick="OcrAnnotator.pasteText()" ${_textClip.length ? '' : 'disabled'}
                 title="Apply copied text to THIS image's boxes by index (box 1 → box 1)"
@@ -430,7 +430,7 @@ const OcrAnnotator = (() => {
                        border:1px solid ${_textClip.length ? 'rgba(34,197,94,0.4)' : 'rgba(255,255,255,0.1)'};
                        color:${_textClip.length ? '#86efac' : 'rgba(255,255,255,0.3)'};
                        padding:3px 8px;border-radius:4px;cursor:${_textClip.length ? 'pointer' : 'default'};font-size:11px">
-          🔤 Paste Text${_textClip.length ? ` (${_textClip.length})` : ''}
+          Paste Text${_textClip.length ? ` (${_textClip.length})` : ''}
         </button>
         <button onclick="OcrAnnotator.pasteTextToAll()" ${_textClip.length ? '' : 'disabled'}
                 title="Apply the copied text to boxes on EVERY image, matched by index (box 1 → box 1)"
@@ -438,14 +438,14 @@ const OcrAnnotator = (() => {
                        border:1px solid ${_textClip.length ? 'rgba(34,197,94,0.35)' : 'rgba(255,255,255,0.1)'};
                        color:${_textClip.length ? '#86efac' : 'rgba(255,255,255,0.3)'};
                        padding:3px 8px;border-radius:4px;cursor:${_textClip.length ? 'pointer' : 'default'};font-size:11px">
-          🔤→All
+          →All
         </button>
         <button onclick="OcrAnnotator._deleteSelected()" ${nSel ? '' : 'disabled'}
                 style="background:${nSel ? 'rgba(239,68,68,0.18)' : 'rgba(255,255,255,0.05)'};
                        border:1px solid ${nSel ? 'rgba(239,68,68,0.4)' : 'rgba(255,255,255,0.1)'};
                        color:${nSel ? '#f87171' : 'rgba(255,255,255,0.3)'};padding:3px 8px;border-radius:4px;
                        cursor:${nSel ? 'pointer' : 'default'};font-size:11px">
-          🗑 Delete${nSel ? ` (${nSel})` : ''}
+          Delete${nSel ? ` (${nSel})` : ''}
         </button>
       </div>`;
 
@@ -455,7 +455,7 @@ const OcrAnnotator = (() => {
       return `
       <div class="ocr-row" id="ocr-row-${i}"
            style="display:flex;align-items:center;gap:5px;padding:5px 6px;border-radius:4px;margin-bottom:3px;
-                  background:${i === _selectedIdx ? 'rgba(124,111,255,0.18)'
+                  background:${i === _selectedIdx ? 'rgba(56,189,248,0.18)'
                               : checked ? 'rgba(239,68,68,0.10)' : 'rgba(255,255,255,0.04)'}">
         <input type="checkbox" ${checked ? 'checked' : ''}
                title="Select for deletion"
@@ -476,10 +476,10 @@ const OcrAnnotator = (() => {
         <button title="Mark difficult / illegible (excluded from training)"
                 onclick="event.stopPropagation();OcrAnnotator._setDifficult(${i}, ${!s.difficult})"
                 style="background:none;border:none;cursor:pointer;font-size:12px;padding:0 2px;line-height:1;
-                       flex-shrink:0;opacity:${s.difficult ? '1' : '0.3'}">⚑</button>
+                       flex-shrink:0;opacity:${s.difficult ? '1' : '0.3'}">D</button>
         <button onclick="event.stopPropagation();OcrAnnotator._deleteShape(${i})"
                 style="background:none;border:none;color:rgba(255,255,255,0.35);cursor:pointer;
-                       font-size:11px;padding:0 2px;line-height:1;flex-shrink:0">✕</button>
+                       font-size:11px;padding:0 2px;line-height:1;flex-shrink:0">&times;</button>
       </div>`;
     }).join('');
 
@@ -520,7 +520,7 @@ const OcrAnnotator = (() => {
     _shapes.forEach((s, i) => {
       const row = document.getElementById(`ocr-row-${i}`);
       if (!row) return;
-      row.style.background = i === _selectedIdx ? 'rgba(124,111,255,0.18)'
+      row.style.background = i === _selectedIdx ? 'rgba(56,189,248,0.18)'
         : _selected.has(i) ? 'rgba(239,68,68,0.10)' : 'rgba(255,255,255,0.04)';
     });
   }
@@ -611,7 +611,7 @@ const OcrAnnotator = (() => {
     _textClip = idxs.map(i => ({ idx: i, text: _shapes[i].transcription || '' }));
     if (!_textClip.length) { _flashSave('No text to copy'); return; }
     _updateShapesList();
-    _flashSave(`🔤 ${_textClip.length} text copied`);
+    _flashSave(`${_textClip.length} text copied`);
   }
 
   /** Apply copied transcriptions to THIS image's boxes by matching index. Boxes without a
@@ -627,7 +627,7 @@ const OcrAnnotator = (() => {
     _updateShapesList();
     _render();
     await save();
-    _flashSave(`🔤 ${applied} text pasted`);
+    _flashSave(`${applied} text pasted`);
   }
 
   /** Apply the copied transcriptions to boxes on EVERY image in the project, matched by
@@ -742,8 +742,8 @@ const OcrAnnotator = (() => {
     _dirty = true;
     _updateShapesList();
     _render();
-    await save();                       // save() flashes "✓ Saved" — replace it after
-    _flashSave(`📋 ${n} pasted`);
+    await save();                       // save() flashes "Saved" — replace it after
+    _flashSave(`${n} pasted`);
   }
 
   /** Apply the clipboard to every still-unlabeled image in one pass — the payoff for a
@@ -830,15 +830,15 @@ const OcrAnnotator = (() => {
 
     const items = [];
     if (hit >= 0) {
-      items.push(['📋 Copy', `OcrAnnotator._ctxCopy(${hit})`]);
+      items.push(['Copy', `OcrAnnotator._ctxCopy(${hit})`]);
       items.push(['⧉ Duplicate', `OcrAnnotator._duplicateShape(${hit})`]);
     }
     if (_clipboard.length) {
       // Round the image point so the inline handler string stays clean.
-      items.push([`📌 Paste here${_clipboard.length > 1 ? ` (${_clipboard.length})` : ''}`,
+      items.push([`Paste here${_clipboard.length > 1 ? ` (${_clipboard.length})` : ''}`,
                   `OcrAnnotator._ctxPasteAt(${Math.round(ix)}, ${Math.round(iy)})`]);
     }
-    if (hit >= 0) items.push(['🗑 Delete', `OcrAnnotator._deleteShape(${hit})`, true]);
+    if (hit >= 0) items.push(['Delete', `OcrAnnotator._deleteShape(${hit})`, true]);
     if (!items.length) return;
     _showCanvasMenu(e.clientX, e.clientY, items);
   }
@@ -973,7 +973,7 @@ const OcrAnnotator = (() => {
       rec.annotated = _shapes.length > 0;
       if (rec.annotated !== wasAnnotated) _buildThumbList();
 
-      _flashSave('✓ Saved');
+      _flashSave('Saved');
     } catch (e) {
       alert('Save failed: ' + e.message);
     }
@@ -1040,7 +1040,7 @@ const OcrAnnotator = (() => {
     const btn = document.getElementById('ocr-ai-btn');
     const conf = parseFloat(document.getElementById('ocr-ai-conf')?.value || '0.5');
     const orig = btn ? btn.innerHTML : '';
-    if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Reading…'; }
+    if (btn) { btn.disabled = true; btn.innerHTML = 'Reading…'; }
 
     try {
       const r = await API.post(`/api/ocr/auto-label/${rec.id}?min_score=${conf}`, {});
@@ -1059,7 +1059,7 @@ const OcrAnnotator = (() => {
       _render();
       if (added.length) _focusTx(_shapes.length - added.length);
       await save();
-      if (btn) btn.innerHTML = `✓ ${added.length} added`;
+      if (btn) btn.innerHTML = `${added.length} added`;
     } catch (e) {
       alert('Auto-label failed: ' + e.message);
       if (btn) btn.innerHTML = orig;
@@ -1088,7 +1088,7 @@ const OcrAnnotator = (() => {
       if (done && !confirm(
         `Re-label all ${targets.length} image(s)?\n\n` +
         `This OVERWRITES the ${done} image(s) that already have boxes — including any ` +
-        `text you corrected by hand.\n\nUse “🤖 New” to label only the untouched ones.`
+        `text you corrected by hand.\n\nUse “New” to label only the untouched ones.`
       )) return;
     }
 
@@ -1175,7 +1175,7 @@ const OcrAnnotator = (() => {
     if (fill) fill.style.width = `${f * 100}%`;
     if (pct) pct.textContent = `${Math.round(f * 100)}%`;
     if (lab) {
-      lab.textContent = `🤖 Auto-labelling ${done} / ${total}` +
+      lab.textContent = `Auto-labelling ${done} / ${total}` +
         (filename ? ` — ${filename.slice(0, 26)}` : '');
     }
   }
@@ -1197,7 +1197,7 @@ const OcrAnnotator = (() => {
     const pending = _images.filter(i => !i.annotated).length;
     const nb = document.getElementById('ocr-ai-new-btn');
     if (nb) {
-      nb.innerHTML = pending ? `🤖 New (${pending})` : '🤖 New';
+      nb.innerHTML = pending ? `New (${pending})` : 'New';
       nb.style.opacity = pending ? '1' : '0.45';
     }
 

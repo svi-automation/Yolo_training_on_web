@@ -438,18 +438,24 @@ async def browse_filesystem(path: str = "", ext: str = ".pt"):
 
 @router.get("/model-classes")
 async def get_model_classes(model_path: str):
-    """Return class names embedded in a YOLO .pt file."""
+    """Return class names and task type embedded in a YOLO .pt file."""
     if not os.path.isfile(model_path):
         raise HTTPException(status_code=404, detail=f"Model file not found: {model_path}")
     import asyncio
-    classes = await asyncio.get_event_loop().run_in_executor(None, _load_model_classes, model_path)
-    return {"classes": classes}
+    meta = await asyncio.get_event_loop().run_in_executor(None, _load_model_meta, model_path)
+    return {"classes": meta["classes"], "task": meta["task"]}
 
 
 def _load_model_classes(model_path: str) -> list[str]:
+    return _load_model_meta(model_path)["classes"]
+
+
+def _load_model_meta(model_path: str) -> dict:
     from ultralytics import YOLO
     model = YOLO(model_path)
-    return [model.names[i] for i in sorted(model.names.keys())]
+    classes = [model.names[i] for i in sorted(model.names.keys())]
+    task = getattr(model, "task", None) or "detect"
+    return {"classes": classes, "task": str(task)}
 
 
 @router.get("/models/{project_id}")
@@ -498,12 +504,17 @@ async def auto_label_image(
     image_id: int,
     conf: float = 0.5,
     class_conf: str | None = None,
+    shape_mode: str = "auto",
+    simplify: float = 0.002,
     session: AsyncSession = Depends(get_session),
 ):
     """Run inference on one image using the project's AI model; return shapes.
 
     class_conf (optional): JSON object of per-class thresholds, e.g.
     {"Capa3": 0.3, "screw": 0.6}. Classes absent from it fall back to `conf`.
+    shape_mode: "auto" (polygon for -seg models, rectangle for detect models),
+    "polygon", or "rectangle".
+    simplify: polygon Douglas-Peucker epsilon fraction of perimeter (0 = raw contour).
     """
     from core.database import ImageRecord, Project
     record = await session.get(ImageRecord, image_id)
@@ -523,9 +534,24 @@ async def auto_label_image(
     cc = _parse_class_conf(class_conf)
     import asyncio
     shapes = await asyncio.get_event_loop().run_in_executor(
-        None, _predict_shapes_blocking, project.ai_model_path, img_bytes, conf, cc
+        None,
+        _predict_shapes_blocking,
+        project.ai_model_path,
+        img_bytes,
+        conf,
+        cc,
+        True,
+        shape_mode,
+        simplify,
     )
-    return {"shapes": shapes, "count": len(shapes)}
+    poly_count = sum(1 for s in shapes if s.get("shape_type") == "polygon")
+    rect_count = sum(1 for s in shapes if s.get("shape_type") == "rectangle")
+    return {
+        "shapes": shapes,
+        "count": len(shapes),
+        "polygon_count": poly_count,
+        "rectangle_count": rect_count,
+    }
 
 
 def _json_has_shapes(jp: str) -> bool:
@@ -545,12 +571,16 @@ async def auto_label_batch(
     conf: float = 0.5,
     overwrite: bool = False,
     class_conf: str | None = None,
+    shape_mode: str = "auto",
+    simplify: float = 0.002,
     session: AsyncSession = Depends(get_session),
 ):
     """Run inference on all images in a project and save annotations.
 
     class_conf (optional): JSON object of per-class thresholds; classes not listed
     use `conf`.
+    shape_mode: "auto" (polygon for -seg models, rectangle for detect models),
+    "polygon", or "rectangle".
     """
     cc = _parse_class_conf(class_conf)
     import json as _json
@@ -588,7 +618,15 @@ async def auto_label_batch(
             with open(rec.filepath, "rb") as f:
                 img_bytes = f.read()
             shapes = await asyncio.get_event_loop().run_in_executor(
-                None, _predict_shapes_blocking, project.ai_model_path, img_bytes, conf, cc
+                None,
+                _predict_shapes_blocking,
+                project.ai_model_path,
+                img_bytes,
+                conf,
+                cc,
+                True,
+                shape_mode,
+                simplify,
             )
             img_abs = os.path.abspath(rec.filepath)
             ann_abs = os.path.abspath(ann_path)
@@ -655,53 +693,110 @@ def _is_end2end(model) -> bool:
     return bool(getattr(model.model, "end2end", False) or getattr(head, "end2end", False))
 
 
+def _shape_bbox(shape: dict) -> tuple[float, float, float, float]:
+    """Axis-aligned bounding box (x1, y1, x2, y2) for a rectangle or polygon shape."""
+    pts = shape.get("points") or []
+    if not pts:
+        return (0.0, 0.0, 0.0, 0.0)
+    xs = [float(p[0]) for p in pts]
+    ys = [float(p[1]) for p in pts]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
 def dedup_boxes(shapes: list, iou_thr: float = DEDUP_IOU,
                 contain_thr: float = DEDUP_CONTAIN) -> list:
-    """Collapse boxes covering the same object down to the most confident one.
+    """Collapse overlapping shapes covering the same object down to the most confident one.
 
-    This is the whole duplicate-removal story for an NMS-free model: nothing upstream
-    suppresses anything, and a yolo26n on 20 real images produced 9 overlapping pairs at
-    conf 0.25 that arrived untouched. On a classic model it is the second pass after NMS,
-    catching the same object claimed by two different classes.
-
-    Class-agnostic on purpose — a cross-class pair on one object is exactly what a human
-    then has to delete by hand. Highest confidence wins; ties keep the model's own order.
+    Works on both rectangle (2-point) and polygon (N-point) shapes.
+    - High IoU (>= iou_thr) suppresses duplicates across classes (same-sized object claimed
+      by two different classes).
+    - High containment (>= contain_thr) is restricted to the SAME label so legitimate nested
+      different-class objects (e.g. a small 'ng' defect inside a full-board 'pcb' polygon)
+      are preserved instead of discarded.
     """
     if len(shapes) < 2:
         return shapes
     order = sorted(shapes, key=lambda s: s.get("confidence", 0.0), reverse=True)
     kept: list = []
+    kept_boxes: list[tuple[float, float, float, float]] = []
     for s in order:
-        (x1, y1), (x2, y2) = s["points"][0], s["points"][1]
-        box = (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
+        box = _shape_bbox(s)
         dup = False
-        for k in kept:
-            (kx1, ky1), (kx2, ky2) = k["points"][0], k["points"][1]
-            kbox = (min(kx1, kx2), min(ky1, ky2), max(kx1, kx2), max(ky1, ky2))
+        for k, kbox in zip(kept, kept_boxes):
             iou, contain = box_overlap(box, kbox)
-            if iou >= iou_thr or contain >= contain_thr:
+            same_label = s.get("label") == k.get("label")
+            if iou >= iou_thr or (same_label and contain >= contain_thr):
                 dup = True
                 break
         if not dup:
             kept.append(s)
+            kept_boxes.append(box)
     # Return in the model's original order, not confidence order: the annotator lists shapes
     # in the order they arrive, and reshuffling them on every run is disorienting.
     keep_ids = {id(k) for k in kept}
     return [s for s in shapes if id(s) in keep_ids]
 
 
+def _simplify_mask_polygon(poly_xy, img_w: int, img_h: int,
+                           simplify: float = 0.002) -> list[list[float]] | None:
+    """Convert an Ultralytics mask contour (N, 2) into a clean, editable polygon.
+
+    Clamps points to image bounds, applies Douglas-Peucker simplification to avoid
+    hundreds of pixel-staircase vertices, and guarantees >= 3 distinct points with
+    non-zero area so downstream YOLO-seg training never sees degenerate polygons.
+    """
+    import numpy as np
+    import cv2
+
+    if poly_xy is None or len(poly_xy) < 3:
+        return None
+    pts = np.asarray(poly_xy, dtype=np.float32).reshape(-1, 2)
+    pts[:, 0] = np.clip(pts[:, 0], 0.0, float(img_w))
+    pts[:, 1] = np.clip(pts[:, 1], 0.0, float(img_h))
+
+    eps_frac = max(0.0, min(0.02, float(simplify or 0.0)))
+    final_pts = pts
+    if eps_frac > 0.0 and len(pts) > 4:
+        peri = cv2.arcLength(pts, True)
+        if peri > 0:
+            approx = cv2.approxPolyDP(pts, max(0.5, eps_frac * peri), True).reshape(-1, 2)
+            if len(approx) >= 3:
+                final_pts = approx
+
+    rounded: list[list[float]] = []
+    for x, y in final_pts.tolist():
+        pt = [round(float(x), 1), round(float(y), 1)]
+        if not rounded or rounded[-1] != pt:
+            rounded.append(pt)
+    if len(rounded) > 1 and rounded[0] == rounded[-1]:
+        rounded.pop()
+    if len(rounded) < 3:
+        return None
+    area = cv2.contourArea(np.asarray(rounded, dtype=np.float32))
+    if area <= 0.5:
+        return None
+    return rounded
+
+
 def _predict_shapes_blocking(model_path: str, img_bytes: bytes, conf: float,
                              class_conf: dict | None = None,
-                             dedup: bool = True) -> list:
+                             dedup: bool = True,
+                             shape_mode: str = "auto",
+                             simplify: float = 0.002) -> list:
     from ultralytics import YOLO
     import numpy as np
     import cv2
+
+    mode = (shape_mode or "auto").strip().lower()
+    if mode not in ("auto", "polygon", "rectangle"):
+        mode = "auto"
 
     model = YOLO(model_path)
     nparr = np.frombuffer(img_bytes, np.uint8)
     img_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
     if img_bgr is None:
         raise ValueError("Could not decode image")
+    img_h, img_w = img_bgr.shape[:2]
 
     # Per-class thresholds override the global one. Run detection at the LOWEST threshold
     # in play so nothing a lenient class wants is discarded up front, then apply each
@@ -713,6 +808,8 @@ def _predict_shapes_blocking(model_path: str, img_bytes: bytes, conf: float,
     # here would otherwise leave CUDA_VISIBLE_DEVICES="" and break later GPU inference.
     dev = _resolve_device(model_path, "auto")
     predict_kwargs = dict(conf=base_conf, verbose=False, device=dev)
+    if getattr(model, "task", None) == "segment" and mode != "rectangle":
+        predict_kwargs["retina_masks"] = True
     # On a classic model, letting NMS suppress across classes is the cheap half of the job
     # and it uses the model's own scores. On an end-to-end one it does nothing, so do not
     # ask for it — the flag would only suggest a de-duplication that never happened.
@@ -722,20 +819,44 @@ def _predict_shapes_blocking(model_path: str, img_bytes: bytes, conf: float,
         results = model.predict(img_bgr, **predict_kwargs)
     result = results[0]
 
+    has_masks = result.masks is not None and len(result.masks) > 0
+    masks_xy = result.masks.xy if has_masks else []
+    use_masks = (mode in ("auto", "polygon")) and has_masks
+
     shapes = []
     if result.boxes is not None:
         names = model.names
-        for box in result.boxes:
+        for idx, box in enumerate(result.boxes):
             cls_id = int(box.cls[0])
             label = names.get(cls_id, str(cls_id))
             score = float(box.conf[0])
             if score < class_conf.get(label, conf):     # class threshold, else global
                 continue
             x1, y1, x2, y2 = [round(float(v), 1) for v in box.xyxy[0].tolist()]
-            shapes.append({
-                "label": label,
-                "shape_type": "rectangle",
-                "points": [[x1, y1], [x2, y2]],
-                "confidence": round(score, 3),
-            })
+
+            poly_pts = None
+            if use_masks and idx < len(masks_xy):
+                poly_pts = _simplify_mask_polygon(masks_xy[idx], img_w, img_h, simplify=simplify)
+
+            if poly_pts is not None:
+                shapes.append({
+                    "label": label,
+                    "shape_type": "polygon",
+                    "points": poly_pts,
+                    "confidence": round(score, 3),
+                })
+            elif mode == "polygon":
+                shapes.append({
+                    "label": label,
+                    "shape_type": "polygon",
+                    "points": [[x1, y1], [x2, y1], [x2, y2], [x1, y2]],
+                    "confidence": round(score, 3),
+                })
+            else:
+                shapes.append({
+                    "label": label,
+                    "shape_type": "rectangle",
+                    "points": [[x1, y1], [x2, y2]],
+                    "confidence": round(score, 3),
+                })
     return dedup_boxes(shapes) if dedup else shapes

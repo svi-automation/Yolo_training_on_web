@@ -235,20 +235,20 @@ async function renderDashboard(el) {
     <div class="grid-2 section-gap">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">🖥 GPU Monitor</div>
+          <div class="card-title">GPU Monitor</div>
           <span class="text-muted" style="font-size:11px">live · this machine</span>
         </div>
         <div class="card-body" id="gpu-mon-body"><div class="empty-state">Loading GPU…</div></div>
       </div>
       <div class="card">
-        <div class="card-header"><div class="card-title">💾 System</div></div>
+        <div class="card-header"><div class="card-title">System</div></div>
         <div class="card-body" id="system-body"><div class="empty-state">Loading…</div></div>
       </div>
     </div>
 
     <div class="card section-gap">
       <div class="card-header">
-        <div class="card-title">⏳ GPU Queue</div>
+        <div class="card-title">GPU Queue</div>
         <span class="text-muted" style="font-size:11px" id="jobs-mini-sub">what is training now</span>
       </div>
       <div class="card-body" style="padding:0" id="jobs-mini"><div class="empty-state">Loading…</div></div>
@@ -257,14 +257,14 @@ async function renderDashboard(el) {
     <div class="grid-2 section-gap">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">📊 Annotation Progress</div>
+          <div class="card-title">Annotation Progress</div>
           <span class="text-muted" style="font-size:11px">annotated / total</span>
         </div>
         <div class="card-body" style="padding:0" id="annot-progress"><div class="empty-state">Loading…</div></div>
       </div>
       <div class="card">
         <div class="card-header">
-          <div class="card-title">🚦 Training Status</div>
+          <div class="card-title">Training Status</div>
           <span class="text-muted" style="font-size:11px">latest run · your projects</span>
         </div>
         <div class="card-body" style="padding:0" id="train-status-body"><div class="empty-state">Loading…</div></div>
@@ -308,7 +308,7 @@ function _paintJobsMini(j) {
     ? `~${j.vram_reserved_gb || 0}/${j.vram_total_gb} GB reserved`
     : '';
   if (!body) return;
-  const KIND = { yolo: '🎯 YOLO', anomaly: '🔦 Anomaly', ocr: '🔤 OCR', 'ocr-export': '📤 OCR export' };
+  const KIND = { yolo: 'YOLO', anomaly: 'Anomaly', ocr: 'OCR', 'ocr-export': 'OCR export' };
   if (!running.length && !j.queue_length) {
     body.innerHTML = '<div class="empty-state">GPU idle — nothing queued</div>';
     return;
@@ -317,9 +317,9 @@ function _paintJobsMini(j) {
     running.map(r => {
       const m = r.metrics || {};
       const bits = [];
-      if (m.epoch != null && m.epochs != null) bits.push(`🔁 epoch ${m.epoch}/${m.epochs}`);
-      if (m.map50 != null) bits.push(`🎯 best mAP ${m.map50}`);
-      if (m.elapsed) bits.push(`⏱ ${m.elapsed}`);
+      if (m.epoch != null && m.epochs != null) bits.push(`epoch ${m.epoch}/${m.epochs}`);
+      if (m.map50 != null) bits.push(`best mAP ${m.map50}`);
+      if (m.elapsed) bits.push(`${m.elapsed}`);
       if (m.eta && m.eta !== 'calculating...') bits.push(`ETA ${m.eta}`);
       const metaLine = bits.length
         ? `<div class="text-muted" style="font-size:10px;margin-top:3px">${bits.join(' · ')}</div>` : '';
@@ -330,7 +330,7 @@ function _paintJobsMini(j) {
           <span class="tag orange">running</span>
         </div>${metaLine}</div>`;
     }).join('')
-    + (j.queue_length ? `<div class="text-muted" style="padding:9px 18px;font-size:12px">⏳ ${j.queue_length} queued</div>` : '');
+    + (j.queue_length ? `<div class="text-muted" style="padding:9px 18px;font-size:12px">${j.queue_length} queued</div>` : '');
 }
 
 function _paintSystem(s) {
@@ -345,7 +345,7 @@ function _paintSystem(s) {
         <div class="text-muted" style="font-size:11px">${txt}</div>
       </div>${_bar(pct, color)}</div>`;
   body.innerHTML =
-    row('CPU', s.cpu_pct, `${s.cpu_pct}% · ${s.cpu_count} cores`, '#00e5a0')
+    row('CPU', s.cpu_pct, `${s.cpu_pct}% · ${s.cpu_count} cores`, '#38bdf8')
     + row('RAM', s.mem.pct, `${s.mem.used_gb} / ${s.mem.total_gb} GB`, '#a855f7')
     + row('Disk', s.disk.pct, `${s.disk.used_gb} / ${s.disk.total_gb} GB · ${s.disk.free_gb} free`, '#f59e0b');
 }
@@ -362,7 +362,7 @@ function _renderAnnotProgress(projects) {
       <div class="flex-between" style="margin-bottom:4px">
         <div style="font-size:12px;font-weight:600">${_esc(p.name)}</div>
         <div class="text-muted" style="font-size:11px">${p.annotated_count}/${p.image_count} · ${pct}%</div>
-      </div>${_bar(pct, pct >= 100 ? '#00e5a0' : '#38bdf8')}</div>`).join('');
+      </div>${_bar(pct, pct >= 100 ? '#38bdf8' : '#38bdf8')}</div>`).join('');
 }
 
 function _paintGpu(data) {
@@ -439,8 +439,8 @@ function _drawGpuChart(cv, hist) {
     });
     ctx.stroke();
   };
-  if (n >= 2) { line('mem', '#a855f7'); line('util', '#00e5a0'); }
-  ctx.fillStyle = '#00e5a0'; ctx.fillText('util', w - 74, 9);
+  if (n >= 2) { line('mem', '#a855f7'); line('util', '#38bdf8'); }
+  ctx.fillStyle = '#38bdf8'; ctx.fillText('util', w - 74, 9);
   ctx.fillStyle = '#a855f7'; ctx.fillText('mem%', w - 42, 9);
 }
 
@@ -453,9 +453,9 @@ function _paintTrainStatus(list) {
   if (!list || !list.length) { body.innerHTML = '<div class="empty-state">No projects yet</div>'; return; }
   const badge = st => {
     const m = {
-      done: ['green', '✅ success'], failed: ['error', '❌ failed'],
-      running: ['orange', '⏳ running'], queued: ['orange', '⏳ pending'], pending: ['orange', '⏳ pending'],
-      stopped: ['muted', '⏹ stopped'], cancelled: ['muted', '⏹ cancelled'], interrupted: ['error', '⚠ interrupted'],
+      done: ['green', 'success'], failed: ['error', 'failed'],
+      running: ['orange', 'running'], queued: ['orange', 'pending'], pending: ['orange', 'pending'],
+      stopped: ['muted', 'stopped'], cancelled: ['muted', 'cancelled'], interrupted: ['error', 'interrupted'],
     };
     const [c, l] = m[st] || ['muted', '— no runs'];
     return `<span class="tag ${c}">${l}</span>`;
@@ -487,7 +487,7 @@ async function renderProjects(el) {
       <div class="text-muted">${projects.length} project(s) total</div>
       <div style="display:flex;gap:6px">
         <button class="btn btn-secondary btn-sm" onclick="importProject()" title="Import a .vfproj archive">⬆ Import .vfproj</button>
-        <button class="btn btn-secondary btn-sm" onclick="openFolderImportModal()" title="Import an images/ + annotations/ folder from disk">📁 Import Folder</button>
+        <button class="btn btn-secondary btn-sm" onclick="openFolderImportModal()" title="Import an images/ + annotations/ folder from disk">Import Folder</button>
         <button class="btn btn-primary btn-sm" onclick="openNewProjectModal()">+ New Project</button>
       </div>
     </div>
@@ -500,21 +500,21 @@ async function renderProjects(el) {
           <tr><th>Name</th><th>Type</th><th>Images</th><th>Annotated</th><th>Status</th><th>Created</th><th></th></tr>
         </thead>
         <tbody>
-          ${projects.length === 0 ? `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📁</div><p>No projects yet</p></div></td></tr>` :
+          ${projects.length === 0 ? `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">DIR</div><p>No projects yet</p></div></td></tr>` :
       projects.map(p => `
               <tr>
                 <td style="font-weight:600">${p.name}</td>
                 <td>${p.task_type === 'ocr'
-                       ? `<span class="tag purple">🔤 OCR · ${(p.ocr_lang || 'en').toUpperCase()}</span>`
-                       : `<span class="tag muted">🎯 Detection</span>`}</td>
+                       ? `<span class="tag purple">OCR · ${(p.ocr_lang || 'en').toUpperCase()}</span>`
+                       : `<span class="tag muted">Detection</span>`}</td>
                 <td>${p.image_count}</td>
                 <td>${p.annotated_count}</td>
                 <td><span class="tag ${statusTag(p.status)}">${p.status}</span></td>
                 <td class="text-muted">${new Date(p.created_at).toLocaleDateString()}</td>
                 <td style="display:flex;gap:6px;flex-wrap:wrap">
                   <button class="btn btn-secondary btn-sm" onclick="setActiveProject(${p.id})">Select</button>
-                  <button class="btn btn-secondary btn-sm" onclick="openSyncDataDialog(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Scan this project's data folder and import any images missing from the database">🔄 Sync</button>
-                  <button class="btn btn-secondary btn-sm" onclick="openProjectSettings(${p.id})">⚙</button>
+                  <button class="btn btn-secondary btn-sm" onclick="openSyncDataDialog(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Scan this project's data folder and import any images missing from the database">Sync</button>
+                  <button class="btn btn-secondary btn-sm" onclick="openProjectSettings(${p.id})">Settings</button>
                   <button class="btn btn-secondary btn-sm" onclick="exportProject(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Download project as .vfproj">⬇ .vfproj</button>
                   <button class="btn btn-secondary btn-sm" onclick="mergeVfprojInto(${p.id})" title="Add only the NEW images (+ their labels) from a .vfproj into this project — duplicate filenames / identical images are skipped">⬆ Add .vfproj</button>
                   ${p.task_type === 'ocr' ? '' :
@@ -535,13 +535,13 @@ let _imgDragJustEnded = false;
 // Scan a project's data folder → import images the DB is missing, with a live 0-100% dialog
 // (SSE) that ends on a summary of images + annotations + how many were newly imported.
 function openSyncDataDialog(pid, name) {
-  openModal(`🔄 Sync data — ${name}`, `
+  openModal(`Sync data — ${name}`, `
     <div style="margin-bottom:8px">
       <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">
         Scanning the folder and importing any images missing from the database…
       </div>
       <div style="height:10px;background:rgba(255,255,255,0.08);border-radius:6px;overflow:hidden">
-        <div id="sync-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#00e5a0,#7c6fff);transition:width .2s"></div>
+        <div id="sync-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#38bdf8);transition:width .2s"></div>
       </div>
       <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px">
         <span id="sync-pct">0%</span><span id="sync-added" class="text-muted"></span>
@@ -573,9 +573,9 @@ function openSyncDataDialog(pid, name) {
           <div style="font-size:11px;color:var(--text-muted)">${label}</div>
         </div>`;
       detail.innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap">
-        ${tile(d.images, 'images', '#00e5a0')}
-        ${tile(d.annotated, 'annotations', '#7c6fff')}
-        ${tile('+' + d.added, 'imported', d.added ? '#00e5a0' : '#6c7086')}
+        ${tile(d.images, 'images', '#38bdf8')}
+        ${tile(d.annotated, 'annotations', '#38bdf8')}
+        ${tile('+' + d.added, 'imported', d.added ? '#38bdf8' : '#6c7086')}
       </div>`;
       finish();
     }
@@ -639,13 +639,13 @@ function _thumbsHTML(images) {
       <img src="/api/images/thumb/${img.id}?t=${img.mtime || 0}" alt="${img.filename}" draggable="false"
            loading="lazy" decoding="async" width="160" height="160"
            style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none">
-      ${img.annotated ? '<div class="thumb-badge" style="position:absolute;bottom:4px;right:4px">✓</div>' : ''}
+      ${img.annotated ? '<div class="thumb-badge" style="position:absolute;bottom:4px;right:4px">OK</div>' : ''}
       <div class="thumb-select-overlay" id="sel-${img.id}"
-           style="display:none;position:absolute;inset:0;background:rgba(0,229,160,0.35);border:2px solid var(--accent);pointer-events:none">
-        <div style="position:absolute;top:4px;left:4px;background:var(--accent);color:#000;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">✓</div>
+           style="display:none;position:absolute;inset:0;background:rgba(56,189,248,0.35);border:2px solid var(--accent);pointer-events:none">
+        <div style="position:absolute;top:4px;left:4px;background:var(--accent);color:#000;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">OK</div>
       </div>
       <button onclick="event.stopPropagation();deleteImage(${img.id})" title="Delete image" class="img-del-btn"
-              style="position:absolute;top:4px;right:4px;background:rgba(220,38,38,0.9);border:none;color:#fff;border-radius:4px;width:22px;height:22px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;z-index:10">✕</button>
+              style="position:absolute;top:4px;right:4px;background:rgba(220,38,38,0.9);border:none;color:#fff;border-radius:4px;width:22px;height:22px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;z-index:10">&times;</button>
     </div>`).join('');
 }
 
@@ -674,17 +674,17 @@ function _stagingThumbsHTML(files, projectId) {
           <img src="/api/images/staging/file/${projectId}/${enc}${bust}"
                style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none">
           <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,0.65);font-size:9px;color:#fff;padding:2px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none">${f.filename}</div>
-          <div class="stg-sel-check" style="display:none;position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#000;font-size:10px;font-weight:700;align-items:center;justify-content:center;pointer-events:none">✓</div>
+          <div class="stg-sel-check" style="display:none;position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#000;font-size:10px;font-weight:700;align-items:center;justify-content:center;pointer-events:none">OK</div>
           <button onclick="event.stopPropagation();openStagingEditor('${esc}')" title="Edit / retouch"
                   class="stg-del-btn"
-                  style="position:absolute;top:3px;right:49px;background:rgba(90,90,220,0.9);border:none;color:#fff;border-radius:4px;width:20px;height:20px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;z-index:10">✎</button>
+                  style="position:absolute;top:3px;right:49px;background:rgba(90,90,220,0.9);border:none;color:#fff;border-radius:4px;width:20px;height:20px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;z-index:10">E</button>
           <a href="/api/images/staging/file/${projectId}/${enc}" download="${f.filename}"
              onclick="event.stopPropagation()" title="Download"
              class="stg-del-btn"
-             style="position:absolute;top:3px;right:26px;background:rgba(30,100,220,0.85);border:none;color:#fff;border-radius:4px;width:20px;height:20px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;z-index:10;text-decoration:none">⬇</a>
+             style="position:absolute;top:3px;right:26px;background:rgba(30,100,220,0.85);border:none;color:#fff;border-radius:4px;width:20px;height:20px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;z-index:10;text-decoration:none">DL</a>
           <button onclick="event.stopPropagation();deleteStagingFile('${esc}')" title="Delete"
                   class="stg-del-btn"
-                  style="position:absolute;top:3px;right:3px;background:rgba(220,38,38,0.9);border:none;color:#fff;border-radius:4px;width:20px;height:20px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;z-index:10">✕</button>
+                  style="position:absolute;top:3px;right:3px;background:rgba(220,38,38,0.9);border:none;color:#fff;border-radius:4px;width:20px;height:20px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;z-index:10">&times;</button>
         </div>`;
       }).join('')}
     </div>`;
@@ -695,7 +695,7 @@ let _imageLabelMap = {};   // {image_id: [label, ...]}
 
 async function renderImages(el) {
   if (!State.activeProjectId) {
-    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📁</div><p>Select a project first</p></div>';
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">DIR</div><p>Select a project first</p></div>';
     return;
   }
   _selectedImageIds = new Set();
@@ -725,14 +725,14 @@ async function renderImages(el) {
     <!-- ── STAGING INBOX ── -->
     <div class="card section-gap">
       <div class="card-header">
-        <div class="card-title">📥 Staging Inbox</div>
+        <div class="card-title">Staging Inbox</div>
         <span class="text-muted">${staged.length} staged · prepare before adding to project</span>
       </div>
       <div class="card-body" style="display:flex;flex-direction:column;gap:16px">
 
         <!-- Upload drop zone -->
         <div class="drop-zone" id="staging-drop-zone">
-          <div class="drop-icon">📁</div>
+          <div class="drop-icon">UP</div>
           <p>Click to pick image(s), or drag &amp; drop here</p>
           <small>Pick one or many images, or drop them here. For a whole folder use “Upload from Folder”. JPG, PNG, BMP, WebP, TIFF</small>
           <input type="file" id="staging-file-input" multiple accept="image/*" style="display:none">
@@ -740,10 +740,10 @@ async function renderImages(el) {
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button class="btn btn-secondary btn-sm" onclick="pickStagingFolder()"
-                  title="Choose a folder — every image inside it (sub-folders included) is staged in one go">📂 Upload from Folder</button>
+                  title="Choose a folder — every image inside it (sub-folders included) is staged in one go">Upload from Folder</button>
           <span class="text-muted" style="font-size:11px">Uploads all images inside the chosen folder (sub-folders included).</span>
           <button class="btn btn-secondary btn-sm" onclick="openPiPicker(${pid})" style="margin-left:auto"
-                  title="Browse the camera over SFTP and pick which images to import">📡 Pi (SFTP)</button>
+                  title="Browse the camera over SFTP and pick which images to import">Pi (SFTP)</button>
           <span class="text-muted" style="font-size:11px" id="pi-dir-hint"></span>
         </div>
         <div id="staging-upload-progress"></div>
@@ -757,7 +757,7 @@ async function renderImages(el) {
         <details id="staging-crop-details" style="border:1px solid var(--border);border-radius:8px;padding:10px 14px"
           ontoggle="if(this.open && document.getElementById('sc-ref-img')?.value) loadCropPreview(document.getElementById('sc-ref-img').value)">
           <summary style="cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);user-select:none">
-            ✂️ Crop (optional)
+            Crop (optional)
           </summary>
           <div style="margin-top:12px;display:flex;flex-direction:column;gap:12px">
             ${staged.length === 0 ? '<p style="font-size:12px;color:var(--text-muted);margin:0">No staged images yet.</p>' : `
@@ -770,7 +770,7 @@ async function renderImages(el) {
             </div>
 
             <!-- Canvas ROI -->
-            <div style="position:relative;border-radius:8px;overflow:hidden;background:#0d0d1a;border:1px solid rgba(255,255,255,0.1)">
+            <div style="position:relative;border-radius:8px;overflow:hidden;background:#11131a;border:1px solid rgba(255,255,255,0.1)">
               <canvas id="sc-canvas"
                 style="display:block;cursor:crosshair"
                 onmousedown="cropCanvasDown(event)"
@@ -816,7 +816,7 @@ async function renderImages(el) {
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
               <button class="btn btn-secondary btn-sm" onclick="applyStagingCrop()">
-                ✂️ Apply Crop to ${staged.length} staged image(s)
+                Apply Crop to ${staged.length} staged image(s)
               </button>
               <button class="btn btn-secondary btn-sm" onclick="resetCropROI()" style="opacity:0.7">↺ Reset ROI</button>
             </div>
@@ -828,7 +828,7 @@ async function renderImages(el) {
         <!-- Optional: Resize -->
         <details id="staging-resize-details" style="border:1px solid var(--border);border-radius:8px;padding:10px 14px">
           <summary style="cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);user-select:none">
-            📐 Resize (optional)
+            Resize (optional)
           </summary>
           <div style="margin-top:12px">
             <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px">
@@ -867,7 +867,7 @@ async function renderImages(el) {
               </div>
             </div>
             <button class="btn btn-secondary btn-sm" onclick="applyStagingResize()" ${staged.length === 0 ? 'disabled' : ''}>
-              📐 Apply Resize to ${staged.length} staged image(s)
+              Apply Resize to ${staged.length} staged image(s)
             </button>
             <div id="sr-result" style="margin-top:8px"></div>
           </div>
@@ -876,7 +876,7 @@ async function renderImages(el) {
         <!-- Optional: Pre-tile -->
         <details id="staging-tile-details" style="border:1px solid var(--border);border-radius:8px;padding:10px 14px">
           <summary style="cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);user-select:none">
-            🔬 Pre-tile (optional)
+            Pre-tile (optional)
           </summary>
           <div style="margin-top:12px">
             <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px">
@@ -912,7 +912,7 @@ async function renderImages(el) {
               </div>
             </div>
             <button class="btn btn-secondary btn-sm" onclick="applyStagingTile()" ${staged.length === 0 ? 'disabled' : ''}>
-              🔬 Apply Tiling to ${staged.length} staged image(s)
+              Apply Tiling to ${staged.length} staged image(s)
             </button>
             <div id="st-result" style="margin-top:8px"></div>
           </div>
@@ -921,7 +921,7 @@ async function renderImages(el) {
         <!-- Optional: Rotate -->
         <details id="staging-rotate-details" style="border:1px solid var(--border);border-radius:8px;padding:10px 14px">
           <summary style="cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);user-select:none">
-            🔄 Rotate (optional)
+            Rotate (optional)
           </summary>
           <div style="margin-top:12px;display:flex;flex-direction:column;gap:14px">
             <!-- Controls row -->
@@ -947,7 +947,7 @@ async function renderImages(el) {
               <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
                 <div class="form-label">Preview</div>
                 <div style="width:130px;height:130px;border-radius:8px;overflow:hidden;
-                            background:#0d0d1a;border:1px solid rgba(255,255,255,0.1);
+                            background:#11131a;border:1px solid rgba(255,255,255,0.1);
                             display:flex;align-items:center;justify-content:center">
                   <img id="sr-preview-img"
                        src="/api/images/staging/file/${pid}/${encodeURIComponent(staged[0].filename)}?t=${staged[0].mtime || 0}"
@@ -955,7 +955,7 @@ async function renderImages(el) {
                               transition:transform 0.35s cubic-bezier(.4,0,.2,1);
                               transform:rotate(90deg)">
                 </div>
-                <select style="font-size:11px;background:#1e1e30;border:1px solid rgba(255,255,255,0.12);
+                <select style="font-size:11px;background:#0f3460;border:1px solid rgba(255,255,255,0.12);
                                color:#fff;padding:2px 6px;border-radius:4px;max-width:130px;cursor:pointer"
                         onchange="document.getElementById('sr-preview-img').src=this.value">
                   ${staged.map(f => `<option value="/api/images/staging/file/${pid}/${encodeURIComponent(f.filename)}?t=${f.mtime || 0}">${f.filename}</option>`).join('')}
@@ -965,7 +965,7 @@ async function renderImages(el) {
 
             <div>
               <button class="btn btn-secondary btn-sm" onclick="applyStagingRotate()" ${staged.length === 0 ? 'disabled' : ''}>
-                🔄 Apply Rotation to ${staged.length} staged image(s)
+                Apply Rotation to ${staged.length} staged image(s)
               </button>
               <div id="srot-result" style="margin-top:8px"></div>
             </div>
@@ -975,7 +975,7 @@ async function renderImages(el) {
         <!-- Transfer + Clear + Download -->
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <button class="btn btn-primary" onclick="transferStaging()" ${staged.length === 0 ? 'disabled' : ''} id="transfer-btn">
-            ✅ Transfer ${staged.length} image(s) to Project
+            Transfer ${staged.length} image(s) to Project
           </button>
           <a href="/api/images/staging/download/${pid}" download
              class="btn btn-secondary" id="staging-download-btn"
@@ -983,7 +983,7 @@ async function renderImages(el) {
             ⬇ Save As (Download All)
           </a>
           <button class="btn btn-secondary" onclick="clearStaging()" ${staged.length === 0 ? 'disabled' : ''}>
-            🗑 Clear Staging
+            Clear Staging
           </button>
         </div>
         <div id="staging-transfer-result"></div>
@@ -1003,7 +1003,7 @@ async function renderImages(el) {
                     style="background:#1a1a2e;border:1px solid rgba(255,165,0,0.4);color:#fbbf24;
                            padding:4px 8px;border-radius:4px;font-size:12px">
               <option value="">— All —</option>
-              <option value="__none__">🚫 No label (unannotated)</option>
+              <option value="__none__">No label (unannotated)</option>
               ${usedLabels.map(l => `<option value="${l}">${l}</option>`).join('')}
             </select>
           </div>
@@ -1018,11 +1018,11 @@ async function renderImages(el) {
                           padding:3px 7px;border-radius:4px;font-size:12px;color-scheme:dark">
             <button onclick="_clearDateFilter()"
                     style="background:none;border:none;color:rgba(255,255,255,0.35);cursor:pointer;font-size:13px;padding:0 2px"
-                    title="Clear date filter">✕</button>
+                    title="Clear date filter">&times;</button>
           </div>
           <span id="img-filter-count" style="font-size:11px;color:var(--text-muted)"></span>
           ${images.length > 0 ? `<button id="select-all-btn" class="btn btn-secondary btn-sm" onclick="toggleSelectAll()">Select All</button>` : ''}
-          ${images.length > 0 ? `<button class="btn btn-secondary btn-sm" onclick="openResizeModal(false)" title="Resize all images (annotations scale too)">📐 Resize</button>` : ''}
+          ${images.length > 0 ? `<button class="btn btn-secondary btn-sm" onclick="openResizeModal(false)" title="Resize all images (annotations scale too)">Resize</button>` : ''}
           <button id="delete-selected-btn" class="btn btn-danger btn-sm" style="display:none" onclick="deleteSelectedImages()">Delete Selected</button>
         </div>
       </div>
@@ -1033,14 +1033,14 @@ async function renderImages(el) {
 
     <!-- ── FLOATING SELECTION BAR ── -->
     <div id="img-select-bar" style="display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:500;
-         background:#1e1e2e;border:1px solid rgba(0,229,160,0.4);border-radius:10px;padding:10px 16px;
+         background:#1e1e2e;border:1px solid rgba(56,189,248,0.4);border-radius:10px;padding:10px 16px;
          box-shadow:0 12px 36px rgba(0,0,0,0.55);display:flex;align-items:center;gap:12px">
       <span style="color:var(--accent);font-weight:700;font-family:'Space Mono',monospace">
         <span id="img-select-count">0</span> selected
       </span>
       <button class="btn btn-secondary btn-sm" onclick="clearImageSelection()">Clear</button>
-      <button class="btn btn-secondary btn-sm" onclick="openResizeModal(true)">📐 Resize Selected</button>
-      <button class="btn btn-danger btn-sm" onclick="deleteSelectedImages()">🗑 Delete Selected</button>
+      <button class="btn btn-secondary btn-sm" onclick="openResizeModal(true)">Resize Selected</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteSelectedImages()">Delete Selected</button>
     </div>`;
 
   _renderThumbs(document.getElementById('image-grid'), images);
@@ -1170,7 +1170,7 @@ function setupImageGridDragSelect() {
       state.box = document.createElement('div');
       state.box.style.cssText =
         'position:fixed;z-index:400;pointer-events:none;' +
-        'border:1.5px dashed var(--accent);background:rgba(0,229,160,0.10);border-radius:2px';
+        'border:1.5px dashed var(--accent);background:rgba(56,189,248,0.10);border-radius:2px';
       document.body.appendChild(state.box);
     }
 
@@ -1248,7 +1248,7 @@ function openResizeModal(selectedOnly) {
   if (selectedOnly && ids.length === 0) return alert('No images selected');
   const scope = selectedOnly ? `${ids.length} selected image(s)` : `all ${_allImageIds.length} image(s)`;
 
-  openModal('📐 Resize Images', `
+  openModal('Resize Images', `
     <div style="padding:4px 0 0">
       <p class="text-muted" style="font-size:12px;margin:0 0 12px">
         Resizes <strong>${scope}</strong> in place and scales their annotations by the same factor.
@@ -1285,7 +1285,7 @@ function openResizeModal(selectedOnly) {
       <div id="rs-result" style="margin-top:10px"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
         <button class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button>
-        <button class="btn btn-primary btn-sm" id="rs-go" onclick='submitResize(${JSON.stringify(ids)})'>📐 Resize</button>
+        <button class="btn btn-primary btn-sm" id="rs-go" onclick='submitResize(${JSON.stringify(ids)})'>Resize</button>
       </div>
     </div>`);
 }
@@ -1310,16 +1310,16 @@ async function submitResize(ids) {
     height:   parseInt(document.getElementById('rs-height')?.value || '0'),
     only_if_larger: mode !== 'exact' && (document.getElementById('rs-only-larger')?.checked ?? true),
   };
-  btn.disabled = true; btn.textContent = '⏳ Resizing...';
+  btn.disabled = true; btn.textContent = 'Resizing...';
   res.innerHTML = '<div class="text-muted" style="font-size:12px">Processing images and scaling annotations…</div>';
   try {
     const r = await API.post(`/api/images/resize/${State.activeProjectId}`, body);
-    res.innerHTML = `<div class="tag green">✓ Resized ${r.resized}</div>
+    res.innerHTML = `<div class="tag green">Resized ${r.resized}</div>
       <span class="text-muted" style="font-size:12px;margin-left:8px">skipped ${r.skipped}</span>`;
     setTimeout(() => { closeModal(); renderPage('images'); }, 900);
   } catch (e) {
-    res.innerHTML = `<div style="color:var(--error);font-size:12px">❌ ${e.message}</div>`;
-    btn.disabled = false; btn.textContent = '📐 Resize';
+    res.innerHTML = `<div style="color:var(--error);font-size:12px">${e.message}</div>`;
+    btn.disabled = false; btn.textContent = 'Resize';
   }
 }
 
@@ -1372,11 +1372,11 @@ async function applyStagingResize() {
   res.innerHTML = '<div class="text-muted" style="font-size:12px">Resizing staged images…</div>';
   try {
     const r = await API.post(`/api/images/staging/resize/${State.activeProjectId}`, body);
-    res.innerHTML = `<div class="tag green">✓ Resized ${r.resized}</div>
+    res.innerHTML = `<div class="tag green">Resized ${r.resized}</div>
       <span class="text-muted" style="font-size:12px;margin-left:8px">skipped ${r.skipped}</span>`;
     setTimeout(() => renderPage('images'), 800);
   } catch (e) {
-    res.innerHTML = `<div style="color:var(--error);font-size:12px">❌ ${e.message}</div>`;
+    res.innerHTML = `<div style="color:var(--error);font-size:12px">${e.message}</div>`;
   }
 }
 
@@ -1432,7 +1432,7 @@ async function uploadToStaging(files) {
   for (const f of imgs) formData.append('files', f);
   try {
     const result = await API.postForm(`/api/images/staging/upload/${State.activeProjectId}`, formData);
-    if (progress) progress.innerHTML = `<div class="tag green">✓ ${result.count} images staged</div>`;
+    if (progress) progress.innerHTML = `<div class="tag green">${result.count} images staged</div>`;
     setTimeout(() => renderPage('images'), 800);
   } catch (e) {
     if (progress) progress.innerHTML = `<div style="color:var(--error)">Error: ${e.message}</div>`;
@@ -1454,12 +1454,12 @@ function openStageFoldersModal() {
   m.innerHTML = `
     <div style="background:#1e1e2e;border:1px solid rgba(255,255,255,0.1);border-radius:10px;
                 padding:22px;width:580px;max-width:92vw;color:#cdd6f4;font-family:'DM Sans',sans-serif">
-      <div style="font-size:16px;font-weight:700;margin-bottom:4px">📂 Add images from folders</div>
+      <div style="font-size:16px;font-weight:700;margin-bottom:4px">Add images from folders</div>
       <div style="font-size:12px;color:#9399b2;margin-bottom:14px">
         Pick one or more folders on this machine. Images are copied into staging (no upload).</div>
       <div id="sf-list" style="margin-bottom:10px"></div>
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
-        <button class="btn btn-secondary btn-sm" onclick="_sfBrowseAdd()">➕ Add folder…</button>
+        <button class="btn btn-secondary btn-sm" onclick="_sfBrowseAdd()">Add folder…</button>
         <label style="font-size:12px;color:#cdd6f4;display:flex;align-items:center;gap:6px;cursor:pointer">
           <input type="checkbox" id="sf-recursive" style="accent-color:var(--accent)"> include sub-folders</label>
       </div>
@@ -1482,8 +1482,8 @@ function _sfRender() {
     list.innerHTML = _stageFolders.map((p, i) =>
       `<div style="display:flex;align-items:center;gap:8px;background:#11111b;border:1px solid rgba(255,255,255,0.1);
                    border-radius:6px;padding:6px 10px;margin-bottom:5px;font-size:12px">
-         <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📁 ${p}</span>
-         <button onclick="_sfRemove(${i})" style="background:none;border:none;color:#f38ba8;cursor:pointer;font-size:14px">✕</button>
+         <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p}</span>
+         <button onclick="_sfRemove(${i})" style="background:none;border:none;color:#f38ba8;cursor:pointer;font-size:14px">&times;</button>
        </div>`).join('');
   }
   const go = document.getElementById('sf-go');
@@ -1511,7 +1511,7 @@ async function submitStageFolders() {
     document.getElementById('vf-stagefolders').remove();
     const progress = document.getElementById('staging-upload-progress');
     if (progress) progress.innerHTML =
-      `<div class="tag green">✓ ${res.count} images staged from ${res.folders} folder(s)${res.skipped ? ` · ${res.skipped} skipped` : ''}</div>`;
+      `<div class="tag green">${res.count} images staged from ${res.folders} folder(s)${res.skipped ? ` · ${res.skipped} skipped` : ''}</div>`;
     setTimeout(() => renderPage('images'), 800);
   } catch (e) {
     err.style.display = ''; err.textContent = e.message;
@@ -1534,7 +1534,7 @@ async function applyStagingCrop() {
     const data = await API.post(`/api/images/staging/crop/${State.activeProjectId}`, { x, y, width, height, keep_originals, output_suffix });
     const note = keep_originals ? ` → saved as *${output_suffix}.jpg` : '';
     if (result) result.innerHTML = `
-      <span style="color:var(--accent)">✓ ${data.count} images cropped to ${width}×${height}px${note}</span>
+      <span style="color:var(--accent)">${data.count} images cropped to ${width}×${height}px${note}</span>
       <a href="/api/images/staging/download/${State.activeProjectId}" download
          class="btn btn-secondary btn-sm" style="margin-left:10px;text-decoration:none">⬇ Save As (Download)</a>`;
     setTimeout(() => renderPage('images'), 600);
@@ -1616,9 +1616,9 @@ function _redrawCanvas() {
   const ctx = canvas.getContext('2d');
   ctx.drawImage(_cropImg, 0, 0, canvas.width, canvas.height);
   if (!_cropRect || _cropRect.w < 2 || _cropRect.h < 2) return;
-  ctx.fillStyle = 'rgba(124,111,255,0.15)';
+  ctx.fillStyle = 'rgba(56,189,248,0.15)';
   ctx.fillRect(_cropRect.x, _cropRect.y, _cropRect.w, _cropRect.h);
-  ctx.strokeStyle = '#7c6fff';
+  ctx.strokeStyle = '#38bdf8';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(_cropRect.x, _cropRect.y, _cropRect.w, _cropRect.h);
 }
@@ -1665,14 +1665,14 @@ function _ensureImgEditOverlay() {
     'flex-direction:column;align-items:stretch';
   ov.innerHTML = `
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#12122a;border-bottom:1px solid rgba(255,255,255,0.1)">
-      <strong style="color:#fff;font-size:13px;margin-right:6px">✎ Edit</strong>
+      <strong style="color:#fff;font-size:13px;margin-right:6px">Edit</strong>
       <span id="ie-name" style="color:var(--text-muted);font-size:11px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
       <span style="flex:1"></span>
-      <button class="btn btn-secondary btn-sm" id="ie-tool-rect"  onclick="_ieSetTool('rect')">▭ Rect</button>
-      <button class="btn btn-secondary btn-sm" id="ie-tool-pick"  onclick="_ieSetTool('pick')">⌖ Pick</button>
+      <button class="btn btn-secondary btn-sm" id="ie-tool-rect"  onclick="_ieSetTool('rect')">Rect</button>
+      <button class="btn btn-secondary btn-sm" id="ie-tool-pick"  onclick="_ieSetTool('pick')">Pick</button>
       <button class="btn btn-secondary btn-sm" id="ie-tool-text"  onclick="_ieSetTool('text')">T Text</button>
-      <button class="btn btn-secondary btn-sm" id="ie-tool-brush" onclick="_ieSetTool('brush')">✎ Brush</button>
-      <button class="btn btn-secondary btn-sm" id="ie-tool-auto" onclick="_ieDetect()" title="Auto-detect text, then click a box to replace it">🔎 Detect text</button>
+      <button class="btn btn-secondary btn-sm" id="ie-tool-brush" onclick="_ieSetTool('brush')">Brush</button>
+      <button class="btn btn-secondary btn-sm" id="ie-tool-auto" onclick="_ieDetect()" title="Auto-detect text, then click a box to replace it">Detect text</button>
       <label style="display:flex;align-items:center;gap:4px;color:var(--text-muted);font-size:11px" title="Font for auto-replaced text — Arial Bold matches most component printing">font
         <select id="ie-font" class="form-select" style="width:auto;padding:2px 6px;font-size:11px" onchange="_ie&&(_ie.font=this.value)">
           <option value="arial-bold">Arial Bold</option>
@@ -1688,13 +1688,13 @@ function _ensureImgEditOverlay() {
         <input type="number" id="ie-size" value="24" min="1" max="400" onchange="_ie&&(_ie.size=Math.max(1,parseInt(this.value)||24))" style="width:56px" class="form-input"></label>
       <button class="btn btn-secondary btn-sm" onclick="_ieUndo()">↶ Undo</button>
       <button class="btn btn-secondary btn-sm" onclick="_ieReset()">Reset</button>
-      <button class="btn btn-primary btn-sm" onclick="saveStagingEdit()" id="ie-save">💾 Save</button>
-      <button class="btn btn-secondary btn-sm" onclick="closeStagingEditor()">✕ Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="saveStagingEdit()" id="ie-save">Save</button>
+      <button class="btn btn-secondary btn-sm" onclick="closeStagingEditor()">Cancel</button>
     </div>
     <div id="ie-hint" style="padding:4px 14px;font-size:11px;color:var(--text-muted);background:#12122a;border-bottom:1px solid rgba(255,255,255,0.06)"></div>
     <div id="ie-stage" style="flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;padding:16px;position:relative">
       <canvas id="ie-canvas"
-        style="display:block;max-width:100%;max-height:calc(100vh - 140px);background:#0d0d1a;box-shadow:0 0 0 1px rgba(255,255,255,0.15)"
+        style="display:block;max-width:100%;max-height:calc(100vh - 140px);background:#11131a;box-shadow:0 0 0 1px rgba(255,255,255,0.15)"
         onmousedown="_ieDown(event)" onmousemove="_ieMove(event)" onmouseup="_ieUp(event)" onmouseleave="_ieUp(event)">
       </canvas>
     </div>`;
@@ -1964,7 +1964,7 @@ async function _ieDetect() {
   const btn = document.getElementById('ie-tool-auto');
   const hint = document.getElementById('ie-hint');
   _ieSetTool('auto'); // enter auto mode now so drag-to-box works even if OCR is slow/unavailable
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Detecting…'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Detecting…'; }
   if (hint) hint.textContent = 'Running OCR…';
   try {
     const fd = new FormData();
@@ -1980,7 +1980,7 @@ async function _ieDetect() {
   } catch (err) {
     if (hint) hint.textContent = 'OCR unavailable (' + err.message + ') — drag a box over the number and type the replacement.';
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '🔎 Detect text'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Detect text'; }
   }
 }
 
@@ -2094,7 +2094,7 @@ async function saveStagingEdit() {
   const ext = (_ie.file.split('.').pop() || 'jpg').toLowerCase();
   const isPng = ext === 'png';
   const mime = isPng ? 'image/png' : 'image/jpeg';
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Saving…'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
   _ieRender(false); // strip the detected-box overlay from the exported bitmap
   canvas.toBlob(async (blob) => {
     try {
@@ -2106,7 +2106,7 @@ async function saveStagingEdit() {
       renderPage('images');
     } catch (err) {
       alert('Save failed: ' + err.message);
-      if (btn) { btn.disabled = false; btn.textContent = '💾 Save'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Save'; }
     }
   }, mime, isPng ? undefined : 0.95);
 }
@@ -2124,7 +2124,7 @@ async function applyStagingTile() {
     const data = await API.post(`/api/images/staging/tile/${State.activeProjectId}`, { tile_size, overlap, keep_originals, output_prefix });
     const note = output_prefix ? ` (prefix: "${output_prefix}")` : '';
     if (result) result.innerHTML = `
-      <span style="color:var(--accent)">✓ ${data.original_count} images → ${data.tile_count} tiles${note}</span>
+      <span style="color:var(--accent)">${data.original_count} images → ${data.tile_count} tiles${note}</span>
       <a href="/api/images/staging/download/${State.activeProjectId}" download
          class="btn btn-secondary btn-sm" style="margin-left:10px;text-decoration:none">⬇ Save As (Download)</a>`;
     setTimeout(() => renderPage('images'), 600);
@@ -2140,7 +2140,7 @@ async function applyStagingRotate() {
   if (result) result.innerHTML = '<span style="color:var(--text-muted)">Rotating staged images...</span>';
   try {
     const data = await API.post(`/api/images/staging/rotate/${State.activeProjectId}`, { angle });
-    if (result) result.innerHTML = `<span style="color:var(--accent)">✓ Rotated ${data.count} image(s) ${angle}°</span>`;
+    if (result) result.innerHTML = `<span style="color:var(--accent)">Rotated ${data.count} image(s) ${angle}°</span>`;
     setTimeout(() => renderPage('images'), 600);
   } catch (e) {
     if (result) result.innerHTML = `<span style="color:var(--error)">Error: ${e.message}</span>`;
@@ -2151,18 +2151,18 @@ async function transferStaging() {
   const btn = document.getElementById('transfer-btn');
   const result = document.getElementById('staging-transfer-result');
   if (result) result.innerHTML = '<span style="color:var(--text-muted)">Transferring to project...</span>';
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Transferring...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Transferring...'; }
   try {
     const data = await API.post(`/api/images/staging/transfer/${State.activeProjectId}`, {});
     const n = Array.isArray(data) ? data.length : (data.count ?? 0);
     if (result) result.innerHTML = `
-      <div style="background:rgba(0,229,160,0.08);border:1px solid rgba(0,229,160,0.25);border-radius:8px;padding:10px 14px">
-        <span style="color:var(--accent);font-weight:700">✓ ${n} images transferred to project</span>
+      <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:10px 14px">
+        <span style="color:var(--accent);font-weight:700">${n} images transferred to project</span>
       </div>`;
     setTimeout(() => renderPage('images'), 800);
   } catch (e) {
     if (result) result.innerHTML = `<span style="color:var(--error)">Error: ${e.message}</span>`;
-    if (btn) { btn.disabled = false; btn.textContent = '✅ Transfer to Project'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Transfer to Project'; }
   }
 }
 
@@ -2251,13 +2251,13 @@ async function deleteSelectedStaging() {
 // ── Labels Page ────────────────────────────────────────────────────────────
 async function renderLabels(el) {
   if (!State.activeProjectId) {
-    el.innerHTML = '<div class="empty-state"><div class="empty-icon">🏷</div><p>Select a project first</p></div>';
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">TAG</div><p>Select a project first</p></div>';
     return;
   }
   // Silently pull in any new labels used in LabelMe annotation files
   try { await API.post(`/api/annotations/sync-labels/${State.activeProjectId}`, {}); } catch {}
   const project = await API.get(`/api/projects/${State.activeProjectId}`);
-  const PALETTE = ['#00e5a0', '#7c6fff', '#ff6b35', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#84cc16'];
+  const PALETTE = ['#38bdf8', '#38bdf8', '#ff6b35', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#84cc16'];
 
   el.innerHTML = `
     <div class="card">
@@ -2270,13 +2270,13 @@ async function renderLabels(el) {
       </div>
       <div class="card-body">
         <div id="labels-list">
-          ${project.labels.length === 0 ? '<div class="empty-state"><div class="empty-icon">🏷</div><p>No labels yet</p><small>Add labels to define object classes</small></div>' :
+          ${project.labels.length === 0 ? '<div class="empty-state"><div class="empty-icon">TAG</div><p>No labels yet</p><small>Add labels to define object classes</small></div>' :
       project.labels.map((l, i) => `
               <div class="label-chip">
                 <div class="color-dot" style="background:${PALETTE[i % PALETTE.length]}"></div>
                 <span>${l}</span>
-                <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="renameLabel('${l.replace(/'/g, "\\'")}')" title="Rename this class everywhere (annotations + LabelMe)">✏️ Rename</button>
-                <button class="btn btn-danger btn-sm" onclick="deleteLabel(${i})">✕</button>
+                <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="renameLabel('${l.replace(/'/g, "\\'")}')" title="Rename this class everywhere (annotations + LabelMe)">Rename</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteLabel(${i})">&times;</button>
               </div>`).join('')}
         </div>
         <div class="mt-16">
@@ -2339,7 +2339,7 @@ async function syncLabelsFromLabelMe() {
 // ── Annotate Page ──────────────────────────────────────────────────────────
 async function renderAnnotate(el) {
   if (!State.activeProjectId) {
-    el.innerHTML = '<div class="empty-state"><div class="empty-icon">✏️</div><p>Select a project first</p></div>';
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">ANN</div><p>Select a project first</p></div>';
     return;
   }
   const status = await API.get(`/api/annotations/status/${State.activeProjectId}`);
@@ -2377,11 +2377,11 @@ async function renderAnnotate(el) {
         <div class="card-header"><div class="card-title">Annotation Tools</div></div>
         <div class="card-body">
           <button class="btn btn-primary btn-full" onclick="openWebAnnotator()">
-            🖊 Open Web Annotator
+            Open Web Annotator
           </button>
           <p class="text-muted mt-8" style="font-size:11px">Works from any PC on the network — no install required.</p>
 
-          <div class="mt-12" style="padding:12px;background:rgba(124,111,255,0.08);border:1px solid rgba(124,111,255,0.2);border-radius:8px">
+          <div class="mt-12" style="padding:12px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.2);border-radius:8px">
             <div style="font-weight:600;font-size:12px;margin-bottom:6px">Ignore Mask Tool</div>
             <div class="text-muted" style="font-size:11px;line-height:1.5">
               Draw a shape over regions to exclude, set label to <code style="background:rgba(255,255,255,0.1);padding:1px 4px;border-radius:3px">__ignore__</code>.
@@ -2396,8 +2396,8 @@ async function renderAnnotate(el) {
 
           <!-- Pipeline mode toggle -->
           <div style="display:flex;gap:6px;margin-bottom:16px">
-            <button id="ann-mode-yolo"    class="btn btn-primary btn-sm"   onclick="setAnnotateMode('yolo')"   style="flex:1">🎯 Supervised (YOLO)</button>
-            <button id="ann-mode-anomaly" class="btn btn-secondary btn-sm" onclick="setAnnotateMode('anomaly')" style="flex:1">🔍 Unsupervised (Anomaly)</button>
+            <button id="ann-mode-yolo"    class="btn btn-primary btn-sm"   onclick="setAnnotateMode('yolo')"   style="flex:1">Supervised (YOLO)</button>
+            <button id="ann-mode-anomaly" class="btn btn-secondary btn-sm" onclick="setAnnotateMode('anomaly')" style="flex:1">Unsupervised (Anomaly)</button>
           </div>
 
           <!-- YOLO convert section -->
@@ -2413,8 +2413,8 @@ async function renderAnnotate(el) {
             <div class="form-group mt-12">
               <label class="form-label">Training Mode Output</label>
               <select class="form-select" id="convert-task">
-                <option value="detect">🎯 Object Detection (bounding boxes)</option>
-                <option value="segment">✂️ Instance Segmentation (pixel masks)</option>
+                <option value="detect">Object Detection (bounding boxes)</option>
+                <option value="segment">Instance Segmentation (pixel masks)</option>
               </select>
               <div class="text-muted" style="font-size:11px;margin-top:4px">
                 Circle/polygon labels are auto-converted to pixel masks for segmentation.
@@ -2430,7 +2430,7 @@ async function renderAnnotate(el) {
               </div>
             </div>
             <button class="btn btn-primary btn-full mt-16" onclick="convertToYolo()">
-              ⚙️ Convert to YOLO Dataset
+              Convert to YOLO Dataset
             </button>
           </div>
 
@@ -2448,7 +2448,7 @@ async function renderAnnotate(el) {
               </div>
             </div>
             <button class="btn btn-primary btn-full mt-16" onclick="convertToAnomalySplitAnnotate()" style="background:rgba(245,158,11,0.85)">
-              🔍 Split Images for Anomaly Training
+              Split Images for Anomaly Training
             </button>
             <div style="margin-top:8px;font-size:11px;color:rgba(255,255,255,0.4)">
               Images are copied to the anomaly split folder. Start Anomaly Training from the Train page.
@@ -2491,7 +2491,7 @@ async function convertToAnomalySplitAnnotate() {
       train_split: trainRatio,
       val_split:   valRatio,
     });
-    result.innerHTML = `<div class="tag" style="background:rgba(245,158,11,0.8);color:#000">✓ Done — Train: ${r.train_count} · Val: ${r.val_count}</div>`;
+    result.innerHTML = `<div class="tag" style="background:rgba(245,158,11,0.8);color:#000">Done — Train: ${r.train_count} · Val: ${r.val_count}</div>`;
   } catch (e) {
     result.innerHTML = `<div style="color:var(--error)">Error: ${e.message}</div>`;
   }
@@ -2535,7 +2535,7 @@ async function convertToYolo() {
       apply_ignore: document.getElementById('convert-apply-ignore')?.checked ?? true,
     });
     result.innerHTML = `
-      <div class="tag green">✓ Conversion complete</div>
+      <div class="tag green">Conversion complete</div>
       <div class="text-muted mt-8">
         Train: ${r.train_count} · Val: ${r.val_count}<br>
         Dataset: <code style="font-size:10px">${r.dataset_yaml}</code>
@@ -2562,8 +2562,8 @@ let _splitClassLabels = [];     // dataset label order
 function splitFilterChipsHTML(total, counts) {
   const items = [
     { k: 'all', label: 'All', col: '#cdd6f4', txt: '#000', cnt: total },
-    { k: 'train', label: 'Train', col: '#00e5a0', txt: '#000', cnt: counts.train || 0 },
-    { k: 'val', label: 'Val', col: '#7c6fff', txt: '#fff', cnt: counts.val || 0 },
+    { k: 'train', label: 'Train', col: '#38bdf8', txt: '#000', cnt: counts.train || 0 },
+    { k: 'val', label: 'Val', col: '#38bdf8', txt: '#fff', cnt: counts.val || 0 },
   ];
   return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     ${items.map(it => `
@@ -2586,7 +2586,7 @@ function splitClassPanelHTML(classCounts, labels) {
   _splitClassLabels = labels || [];
   return `
     <div id="split-class-panel"
-         style="width:210px;flex-shrink:0;overflow-y:auto;border-left:1px solid rgba(255,255,255,0.07);background:#0d0d1a">
+         style="width:210px;flex-shrink:0;overflow-y:auto;border-left:1px solid rgba(255,255,255,0.07);background:#11131a">
       ${splitClassPanelBody()}
     </div>`;
 }
@@ -2619,21 +2619,21 @@ function splitClassPanelBody() {
   const sortBtn = (k, label) => `
     <button onclick="splitSetClassSort('${k}')"
       style="flex:1;padding:3px 4px;font-size:10px;cursor:pointer;border:1px solid rgba(255,255,255,0.12);
-             border-radius:5px;background:${_splitClassSort === k ? 'rgba(124,111,255,0.25)' : 'rgba(255,255,255,0.04)'};
-             color:${_splitClassSort === k ? '#c4b5fd' : 'rgba(255,255,255,0.6)'}">${label}</button>`;
+             border-radius:5px;background:${_splitClassSort === k ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.04)'};
+             color:${_splitClassSort === k ? '#7dd3fc' : 'rgba(255,255,255,0.6)'}">${label}</button>`;
 
   return `
-    <div style="position:sticky;top:0;background:#0d0d1a;padding:8px;border-bottom:1px solid rgba(255,255,255,0.07);z-index:1">
+    <div style="position:sticky;top:0;background:#11131a;padding:8px;border-bottom:1px solid rgba(255,255,255,0.07);z-index:1">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <span style="font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--text-muted);text-transform:uppercase">Class counts</span>
         <span style="font-size:10px;color:#6c7086">${keys.length}</span>
       </div>
       <div style="display:flex;gap:4px;margin-bottom:6px">
-        ${sortBtn('desc', '▼ Max')}${sortBtn('asc', '▲ Min')}${sortBtn('name', 'A–Z')}
+        ${sortBtn('desc', 'Max')}${sortBtn('asc', 'Min')}${sortBtn('name', 'A–Z')}
       </div>
       <div style="display:flex;justify-content:space-between;font-size:11px">
         <span style="color:var(--text-muted)">total</span>
-        <span><span style="color:#00e5a0">T ${trTot}</span> <span style="color:#6c7086">/</span> <span style="color:#7c6fff">V ${vaTot}</span></span>
+        <span><span style="color:#38bdf8">T ${trTot}</span> <span style="color:#6c7086">/</span> <span style="color:#38bdf8">V ${vaTot}</span></span>
       </div>
     </div>
     <div style="padding:6px">
@@ -2645,11 +2645,11 @@ function splitClassPanelBody() {
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
             <span style="font-size:12px;color:#cdd6f4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${k}">${k}</span>
             <span style="font-size:11px;font-family:'Space Mono',monospace;white-space:nowrap">
-              <span style="color:#00e5a0">${t}</span><span style="color:#6c7086">/</span><span style="color:#7c6fff">${v}</span>
+              <span style="color:#38bdf8">${t}</span><span style="color:#6c7086">/</span><span style="color:#38bdf8">${v}</span>
             </span>
           </div>
           <div style="height:3px;margin-top:3px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden">
-            <div style="height:100%;width:${w}%;background:linear-gradient(90deg,#00e5a0,#7c6fff)"></div>
+            <div style="height:100%;width:${w}%;background:linear-gradient(90deg,#38bdf8,#38bdf8)"></div>
           </div>
         </div>`;
       }).join('')}
@@ -2675,9 +2675,9 @@ function splitSetFilter(f) {
   });
   splitShowImage(0);
 }
-const _SPLIT_COLORS = { train: '#00e5a0', val: '#7c6fff', test_ok: '#38bdf8', test_ng: '#f87171' };
+const _SPLIT_COLORS = { train: '#38bdf8', val: '#38bdf8', test_ok: '#38bdf8', test_ng: '#f87171' };
 const _SPLIT_LABELS = { train: 'Train', val: 'Val', test_ok: 'Test OK', test_ng: 'Test NG' };
-const _LABEL_COLORS = ['#00e5a0', '#7c6fff', '#ff6b35', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#84cc16', '#fbbf24', '#f87171'];
+const _LABEL_COLORS = ['#38bdf8', '#38bdf8', '#ff6b35', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#84cc16', '#fbbf24', '#f87171'];
 const _escLabel = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // Build the SVG annotation overlay (boxes + labels) for a normalized shape list.
@@ -2711,7 +2711,7 @@ function splitThumbHTML(t, i) {
   return `<div id="split-thumb-${i}" onclick="splitShowImage(${i})"
     style="position:relative;margin-bottom:6px;border:2px solid transparent;border-radius:6px;overflow:hidden;cursor:pointer;background:#111">
     ${t.id ? `<img src="/api/images/thumb/${t.id}?t=${t.mtime || 0}" loading="lazy" decoding="async" style="display:block;width:100%;height:auto">`
-           : `<div class="sthumb-placeholder" style="height:70px">🖼</div>`}
+           : `<div class="sthumb-placeholder" style="height:70px">IMG</div>`}
     <div style="position:absolute;top:3px;left:3px;background:${c};color:#000;font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;font-family:monospace">${_SPLIT_LABELS[t.split]}</div>
     ${t.annotated ? '' : '<div style="position:absolute;bottom:3px;right:3px;background:rgba(0,0,0,0.6);color:#f87171;font-size:9px;padding:1px 4px;border-radius:3px">no ann</div>'}
   </div>`;
@@ -2786,7 +2786,7 @@ function setSplitMode(mode) {
 
 async function renderSplit(el) {
   if (!State.activeProjectId) {
-    el.innerHTML = '<div class="empty-state"><div class="empty-icon">✂️</div><p>Select a project first</p></div>';
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">SPL</div><p>Select a project first</p></div>';
     return;
   }
 
@@ -2804,13 +2804,13 @@ async function renderSplit(el) {
   const fnToId = {};
   for (const img of imgList) fnToId[img.filename] = img.id;
 
-  const SPLIT_COLORS = { train: '#00e5a0', val: '#7c6fff', test_ok: '#38bdf8', test_ng: '#f87171' };
+  const SPLIT_COLORS = { train: '#38bdf8', val: '#38bdf8', test_ok: '#38bdf8', test_ng: '#f87171' };
   const SPLIT_LABELS = { train: 'Train', val: 'Val', test_ok: 'Test OK', test_ng: 'Test NG' };
-  const LABEL_COLORS = ['#00e5a0', '#7c6fff', '#ff6b35', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#84cc16', '#fbbf24', '#f87171'];
+  const LABEL_COLORS = ['#38bdf8', '#38bdf8', '#ff6b35', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#84cc16', '#fbbf24', '#f87171'];
   const escLabel = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   // One big tile: original image + read-only annotation overlay (boxes + labels),
-  // split tag, ✓ when annotated. tile: {split, filename, id, annotated, width, height, shapes}
+  // split tag, when annotated. tile: {split, filename, id, annotated, width, height, shapes}
   // Build the box/polygon overlay SVG for one tile. Shared by the initial (usually empty)
   // render and the background overlay loader below, so a tile can gain its overlay after the
   // page has already painted.
@@ -2842,7 +2842,7 @@ async function renderSplit(el) {
   function splitTileHTML(tile) {
     const { split, filename, id, annotated, shapes } = tile;
     const W = tile.width || 1000, H = tile.height || 1000;
-    const annBorder = annotated ? 'rgba(0,229,160,0.55)' : 'transparent';
+    const annBorder = annotated ? 'rgba(56,189,248,0.55)' : 'transparent';
 
     const overlay = buildOverlay(shapes, W, H);
     const media = id
@@ -2851,7 +2851,7 @@ async function renderSplit(el) {
                 style="display:block;width:100%;height:auto">
            ${overlay}
          </div>`
-      : `<div class="sthumb-placeholder" style="height:140px">🖼</div>`;
+      : `<div class="sthumb-placeholder" style="height:140px">IMG</div>`;
 
     return `
       <div class="sthumb stile" data-split="${split}" data-filename="${filename}"
@@ -2860,8 +2860,8 @@ async function renderSplit(el) {
         style="border-color:${annBorder}">
         ${media}
         <div class="sthumb-tag" style="background:${SPLIT_COLORS[split]}">${SPLIT_LABELS[split]}</div>
-        ${annotated ? `<div class="sthumb-badge">✓</div>` : ''}
-        <div class="sthumb-check">✓</div>
+        ${annotated ? `<div class="sthumb-badge">OK</div>` : ''}
+        <div class="sthumb-check">OK</div>
       </div>`;
   }
 
@@ -2889,8 +2889,8 @@ async function renderSplit(el) {
   el.innerHTML = `
     <!-- Pipeline mode toggle -->
     <div style="display:flex;gap:8px;margin-bottom:16px">
-      <button id="split-mode-yolo"    class="btn btn-primary"   onclick="setSplitMode('yolo')">🎯 Supervised (YOLO)</button>
-      <button id="split-mode-anomaly" class="btn btn-secondary" onclick="setSplitMode('anomaly')">🔍 Unsupervised (Anomaly)</button>
+      <button id="split-mode-yolo"    class="btn btn-primary"   onclick="setSplitMode('yolo')">Supervised (YOLO)</button>
+      <button id="split-mode-anomaly" class="btn btn-secondary" onclick="setSplitMode('anomaly')">Unsupervised (Anomaly)</button>
     </div>
 
     <!-- ── YOLO SECTION ── -->
@@ -2915,7 +2915,7 @@ async function renderSplit(el) {
                 <option value="segment">Segmentation</option>
               </select>
             </div>
-            <button class="btn btn-primary" onclick="convertToYoloSplit()" style="white-space:nowrap">⚙️ Convert</button>
+            <button class="btn btn-primary" onclick="convertToYoloSplit()" style="white-space:nowrap">Convert</button>
           </div>
           <div id="convert-result" class="mt-12"></div>
         </div>
@@ -2955,10 +2955,10 @@ async function renderSplit(el) {
               <button class="btn btn-sm" style="background:${SPLIT_COLORS.val};color:#000;font-weight:700" onclick="splitMoveCurrent('val')">→ Move to Val</button>
             </div>
             <div style="display:flex;height:78vh">
-              <div id="split-thumbs" style="width:132px;flex-shrink:0;overflow-y:auto;border-right:1px solid rgba(255,255,255,0.07);padding:6px;background:#0d0d1a">
+              <div id="split-thumbs" style="width:132px;flex-shrink:0;overflow-y:auto;border-right:1px solid rgba(255,255,255,0.07);padding:6px;background:#11131a">
                 ${_splitTiles.map((t, i) => splitThumbHTML(t, i)).join('')}
               </div>
-              <div id="split-stage" style="flex:1;position:relative;overflow:auto;display:flex;align-items:center;justify-content:center;background:#0d0d1a;padding:12px"></div>
+              <div id="split-stage" style="flex:1;position:relative;overflow:auto;display:flex;align-items:center;justify-content:center;background:#11131a;padding:12px"></div>
               ${splitClassPanelHTML(info.class_counts, info.labels)}
             </div>
           </div>
@@ -2987,7 +2987,7 @@ async function renderSplit(el) {
               <label class="form-label">Val ratio</label>
               <input class="form-input" id="anom-split-val" type="number" value="0.2" step="0.05" min="0.01" max="0.9">
             </div>
-            <button class="btn btn-primary" onclick="convertToAnomalySplit()" style="white-space:nowrap;background:rgba(245,158,11,0.85)">🔍 Split Images</button>
+            <button class="btn btn-primary" onclick="convertToAnomalySplit()" style="white-space:nowrap;background:rgba(245,158,11,0.85)">Split Images</button>
           </div>
           <div id="anom-split-result" class="mt-12"></div>
           <div style="margin-top:10px;font-size:11px;color:rgba(255,255,255,0.4)">
@@ -3033,10 +3033,10 @@ async function renderSplit(el) {
     <!-- Context menu (shared) -->
     <div id="split-ctx-menu" style="display:none;position:fixed;z-index:9999;background:#1e1e2e;border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:4px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,0.5)">
       <div style="padding:4px 10px 6px;font-size:11px;color:var(--text-muted)">Move selected to…</div>
-      <button onclick="moveSelectedSplit('train')"   style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#fff;cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(0,229,160,0.15)'"   onmouseleave="this.style.background='none'">🟢 Train</button>
-      <button onclick="moveSelectedSplit('val')"     style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#fff;cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(124,111,255,0.15)'" onmouseleave="this.style.background='none'">🟣 Val</button>
-      <button onclick="moveSelectedSplit('test_ok')" style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#fff;cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(56,189,248,0.15)'"  onmouseleave="this.style.background='none'">🔵 Test OK</button>
-      <button onclick="moveSelectedSplit('test_ng')" style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#fff;cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(248,113,113,0.15)'" onmouseleave="this.style.background='none'">🔴 Test NG</button>
+      <button onclick="moveSelectedSplit('train')"   style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#fff;cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(56,189,248,0.15)'"   onmouseleave="this.style.background='none'">Train</button>
+      <button onclick="moveSelectedSplit('val')"     style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#fff;cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(56,189,248,0.15)'" onmouseleave="this.style.background='none'">Val</button>
+      <button onclick="moveSelectedSplit('test_ok')" style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#fff;cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(56,189,248,0.15)'"  onmouseleave="this.style.background='none'">Test OK</button>
+      <button onclick="moveSelectedSplit('test_ng')" style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#fff;cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(248,113,113,0.15)'" onmouseleave="this.style.background='none'">Test NG</button>
     </div>`;
 
   // Restore mode
@@ -3189,7 +3189,7 @@ async function convertToAnomalySplit() {
       train_split: trainRatio,
       val_split:   valRatio,
     });
-    result.innerHTML = `<span class="tag" style="background:rgba(245,158,11,0.8);color:#000">✓ Done — Train: ${r.train_count} · Val: ${r.val_count}</span>`;
+    result.innerHTML = `<span class="tag" style="background:rgba(245,158,11,0.8);color:#000">Done — Train: ${r.train_count} · Val: ${r.val_count}</span>`;
     setTimeout(() => renderPage('split'), 600);
   } catch (e) {
     result.innerHTML = `<span style="color:var(--error)">Error: ${e.message}</span>`;
@@ -3208,7 +3208,7 @@ async function convertToYoloSplit() {
       task: document.getElementById('convert-task').value,
       apply_ignore: true,
     });
-    result.innerHTML = `<span class="tag green">✓ Done — Train: ${r.train_count} · Val: ${r.val_count}</span>`;
+    result.innerHTML = `<span class="tag green">Done — Train: ${r.train_count} · Val: ${r.val_count}</span>`;
     setTimeout(() => renderPage('split'), 600);
   } catch (e) {
     result.innerHTML = `<span style="color:var(--error)">Error: ${e.message}</span>`;
@@ -3239,8 +3239,8 @@ async function renderConfigure(el) {
           <div class="form-group" style="grid-column:1/-1">
             <label class="form-label">Training Mode</label>
             <select class="form-select" id="cfg-task-mode" onchange="setTrainMode(this.value)">
-              <option value="detect">🎯 Object Detection — bounding boxes</option>
-              <option value="segment">✂️ Instance Segmentation — pixel masks</option>
+              <option value="detect">Object Detection — bounding boxes</option>
+              <option value="segment">Instance Segmentation — pixel masks</option>
             </select>
           </div>
           <div class="form-group">
@@ -3290,7 +3290,7 @@ async function renderConfigure(el) {
         </div>
         <details class="mt-16" id="cfg-tiling-section" style="border:1px solid var(--border);border-radius:6px;padding:12px;">
           <summary style="cursor:pointer;font-weight:600;color:var(--accent);user-select:none;">
-            🔬 Pre-Tiling — for very small defects
+            Pre-Tiling — for very small defects
           </summary>
           <div class="config-grid mt-12">
             <div class="form-group" style="grid-column:1/-1">
@@ -3327,7 +3327,7 @@ async function renderConfigure(el) {
           </div>
         </details>
         <div class="mt-16 flex gap-8">
-          <button class="btn btn-primary" onclick="saveConfigAndTrain()">🚀 Save & Start Training</button>
+          <button class="btn btn-primary" onclick="saveConfigAndTrain()">Save & Start Training</button>
           <button class="btn btn-secondary" onclick="navigate('train')">View Training</button>
         </div>
       </div>
@@ -3526,7 +3526,7 @@ function setTrainMode(mode) {
   }
 
   html += `<optgroup label="External Models">
-    <option value="__custom__">➕ Upload custom model (.pt)…</option>
+    <option value="__custom__">Upload custom model (.pt)…</option>
   </optgroup>`;
 
   sel.innerHTML = html;
@@ -3581,17 +3581,17 @@ async function openSettingsModal() {
   } catch (e) { /* ignore */ }
 
   const status = info.configured
-    ? `<span style="color:#86efac">✓ Fallback API key configured (${info.masked})</span>`
+    ? `<span style="color:#86efac">Fallback API key configured (${info.masked})</span>`
     : `<span style="color:#94a3b8">— No fallback API key set —</span>`;
 
   const gpuStatus = gpuCfg.remote_gpu_url
-    ? `<span style="color:#86efac">✓ ${gpuCfg.remote_gpu_url}</span>`
+    ? `<span style="color:#86efac">${gpuCfg.remote_gpu_url}</span>`
     : `<span style="color:#94a3b8">— Not configured (train locally) —</span>`;
 
   openModal('App Settings', `
     <!-- GPU Worker -->
     <div style="padding:12px 14px;background:rgba(56,189,248,0.07);border:1px solid rgba(56,189,248,0.2);border-radius:8px;margin-bottom:16px">
-      <div style="font-size:12px;font-weight:600;color:#38bdf8;margin-bottom:8px">🖥 Remote GPU PC (Training Worker)</div>
+      <div style="font-size:12px;font-weight:600;color:#38bdf8;margin-bottom:8px">Remote GPU PC (Training Worker)</div>
       <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">
         Run <code>python backend/services/gpu_worker.py</code> on the GPU PC.<br>
         When set, clicking "Start Training" sends the job to the GPU PC automatically.
@@ -3611,7 +3611,7 @@ async function openSettingsModal() {
 
     <!-- Concurrent training is now gated automatically by free GPU VRAM -->
     <div style="padding:10px 14px;background:rgba(168,85,247,0.07);border:1px solid rgba(168,85,247,0.2);border-radius:8px;margin-bottom:16px;font-size:11px;color:var(--text-muted)">
-      <b style="color:#a855f7">⚡ Concurrent Training</b> — runs are admitted automatically based
+      <b style="color:#a855f7">Concurrent Training</b> — runs are admitted automatically based
       on free GPU VRAM (a new run starts only when its estimated VRAM fits). No manual slot limit.
     </div>
 
@@ -3643,18 +3643,18 @@ async function openSettingsModal() {
 async function testGpuWorker() {
   const url   = (document.getElementById('settings-gpu-url')?.value || '').trim();
   const badge = document.getElementById('gpu-test-result');
-  if (!url) { badge.textContent = '⚠ Enter a URL first'; badge.style.color='#f59e0b'; return; }
+  if (!url) { badge.textContent = 'Enter a URL first'; badge.style.color='#f59e0b'; return; }
   badge.textContent = 'Testing…'; badge.style.color = 'var(--text-muted)';
   try {
     const r = await fetch(`${url}/status/ping`, { signal: AbortSignal.timeout(5000) });
     // 404 = worker running but no such job = that's fine
     if (r.status === 404 || r.ok) {
-      badge.textContent = '✓ GPU worker reachable'; badge.style.color = '#86efac';
+      badge.textContent = 'GPU worker reachable'; badge.style.color = '#86efac';
     } else {
       badge.textContent = `HTTP ${r.status}`; badge.style.color = '#f87171';
     }
   } catch (e) {
-    badge.textContent = '✗ Not reachable — check IP/port/firewall';
+    badge.textContent = 'Not reachable — check IP/port/firewall';
     badge.style.color = '#f87171';
   }
 }
@@ -3678,8 +3678,8 @@ async function saveAllSettings() {
   }
 
   closeModal();
-  if (gpuUrl) alert(`✓ Settings saved.\nGPU worker: ${gpuUrl}\nTraining jobs will be sent to the GPU PC.`);
-  else alert('✓ Settings saved. Training runs locally.');
+  if (gpuUrl) alert(`Settings saved.\nGPU worker: ${gpuUrl}\nTraining jobs will be sent to the GPU PC.`);
+  else alert('Settings saved. Training runs locally.');
 }
 
 async function saveClaudeKey() {
@@ -3718,7 +3718,7 @@ function setNewProjTaskType(type) {
   document.querySelectorAll('.taskcard').forEach(el => {
     const on = el.dataset.type === type;
     el.style.borderColor = on ? 'var(--accent)' : 'var(--border)';
-    el.style.background  = on ? 'rgba(0,229,160,0.07)' : 'transparent';
+    el.style.background  = on ? 'rgba(56,189,248,0.07)' : 'transparent';
   });
   const ocr = type === 'ocr';
   document.getElementById('new-proj-labels-group').classList.toggle('hidden', ocr);
@@ -3747,14 +3747,14 @@ async function openNewProjectModal() {
       <div class="grid-2" style="gap:8px">
         <div class="taskcard" data-type="detection" onclick="setNewProjTaskType('detection')"
              style="border:1px solid var(--border);border-radius:6px;padding:10px;cursor:pointer">
-          <div style="font-weight:600;font-size:13px">🎯 Detection</div>
+          <div style="font-weight:600;font-size:13px">Detection</div>
           <div class="text-muted" style="font-size:11px;margin-top:2px">
             Boxes / polygons → YOLO
           </div>
         </div>
         <div class="taskcard" data-type="ocr" onclick="setNewProjTaskType('ocr')"
              style="border:1px solid var(--border);border-radius:6px;padding:10px;cursor:pointer">
-          <div style="font-weight:600;font-size:13px">🔤 OCR</div>
+          <div style="font-weight:600;font-size:13px">OCR</div>
           <div class="text-muted" style="font-size:11px;margin-top:2px">
             Quads + text → PaddleOCR
           </div>
@@ -3840,7 +3840,7 @@ function _exportModal() {
       <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
         <tbody id="vf-exp-table"></tbody>
       </table>
-      <div style="margin-top:14px;background:#181825;border-radius:6px;padding:10px;font-size:.78rem;color:#a6adc8;">
+      <div style="margin-top:14px;background:#16213e;border-radius:6px;padding:10px;font-size:.78rem;color:#a6adc8;">
         <div style="color:#f38ba8;margin-bottom:4px;font-weight:600;">Verify after transfer (Windows)</div>
         <code id="vf-exp-cmd" style="color:#a6e3a1;word-break:break-all;"></code>
       </div>
@@ -3956,7 +3956,7 @@ async function exportProject(id, currentName) {
         // show result panel
         _exportMD5 = d.md5;
         document.getElementById('vf-exp-progress-section').style.display = 'none';
-        document.getElementById('vf-exp-phase').textContent = '✓ Export complete';
+        document.getElementById('vf-exp-phase').textContent = 'Export complete';
         const rows = [
           ['File',    d.filename],
           ['Images',  `${d.image_count} / ${d.total_count} exported`],
@@ -3992,7 +3992,7 @@ async function exportProject(id, currentName) {
 async function exportYoloDataset(id, name) {
   const btn = event.target;
   const orig = btn.textContent;
-  btn.textContent = '⏳ Building...';
+  btn.textContent = 'Building...';
   btn.disabled = true;
   try {
     const res = await fetch(`/api/projects/${id}/export-yolo`);
@@ -4135,7 +4135,7 @@ async function onImportProjectFile(event) {
           pct.textContent = '100%';
 
           document.getElementById('vf-imp-progress-section').style.display = 'none';
-          document.getElementById('vf-imp-phase').textContent = d.merged ? '✓ New images added' : '✓ Import complete';
+          document.getElementById('vf-imp-phase').textContent = d.merged ? 'New images added' : 'Import complete';
 
           const rows = [
             ['Project', d.name],
@@ -4152,13 +4152,13 @@ async function onImportProjectFile(event) {
           if (d.images_corrupt > 0) {
             const w = document.getElementById('vf-imp-warn');
             w.style.display = '';
-            w.textContent = `⚠ ${d.images_corrupt} image(s) skipped — corrupt (MD5 mismatch or bad zip entry). Re-export and copy again to recover.`;
+            w.textContent = `${d.images_corrupt} image(s) skipped — corrupt (MD5 mismatch or bad zip entry). Re-export and copy again to recover.`;
           }
           if (d.annotations_skipped > 0) {
             const w = document.getElementById('vf-imp-warn');
             w.style.display = '';
             w.textContent += (w.textContent ? '\n' : '') +
-              `⚠ ${d.annotations_skipped} annotation(s) skipped — corrupt.`;
+              `${d.annotations_skipped} annotation(s) skipped — corrupt.`;
           }
 
           document.getElementById('vf-imp-result').style.display = '';
@@ -4214,10 +4214,10 @@ async function openPiPicker(pid) {
                 width:1180px;max-width:96vw;height:86vh;color:#cdd6f4;
                 font-family:'DM Sans',sans-serif;display:flex;flex-direction:column">
       <div style="padding:16px 18px 10px">
-        <div style="font-size:16px;font-weight:700;margin-bottom:8px">📡 Pi Images (SFTP) — ${_esc(name)}
+        <div style="font-size:16px;font-weight:700;margin-bottom:8px">Pi Images (SFTP) — ${_esc(name)}
           <span style="font-size:12px;font-weight:400;color:#9399b2">${_esc(host)}</span></div>
         <div style="display:flex;gap:6px;align-items:center">
-          <button class="btn btn-secondary btn-sm" onclick="piLoad('')" title="Home folder">🏠</button>
+          <button class="btn btn-secondary btn-sm" onclick="piLoad('')" title="Home folder">Home</button>
           <button class="btn btn-secondary btn-sm" id="pi-up" onclick="piLoad(_pi.parent)" title="Up one level">⬆</button>
           <input id="pi-dir" value="${_esc(_pi.dir)}" placeholder="/home/pi/captures"
                  onkeydown="if(event.key==='Enter')piLoad()"
@@ -4225,7 +4225,7 @@ async function openPiPicker(pid) {
                         border-radius:6px;color:#cdd6f4;font-size:13px">
           <button class="btn btn-secondary btn-sm" onclick="piLoad()">↻ Load</button>
           <button class="btn btn-secondary btn-sm" id="pi-save-folder" onclick="piSaveFolder()"
-                  title="Save this folder as a shortcut">⭐ Save folder</button>
+                  title="Save this folder as a shortcut">Save folder</button>
         </div>
         <div id="pi-folders" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
       </div>
@@ -4258,7 +4258,7 @@ async function openPiPicker(pid) {
           <div id="pi-progress" style="display:none;align-items:center;gap:8px">
             <div style="flex:1;max-width:520px;height:8px;background:#11111b;border-radius:4px;overflow:hidden;
                         border:1px solid rgba(255,255,255,0.08)">
-              <div id="pi-progress-bar" style="height:100%;width:0%;background:var(--accent,#7c6fff);
+              <div id="pi-progress-bar" style="height:100%;width:0%;background:var(--accent,#38bdf8);
                    transition:width .2s"></div>
             </div>
             <span id="pi-progress-pct" style="font-size:12px;color:#cdd6f4;min-width:38px">0%</span>
@@ -4280,13 +4280,13 @@ function piRenderFolders() {
   box.innerHTML = _pi.folders.length ? _pi.folders.map((f, i) => {
     const on = f === _pi.dir;
     return `<span title="${_esc(f)}" style="display:inline-flex;align-items:center;border-radius:14px;
-        font-size:12px;background:${on ? 'rgba(124,111,255,0.25)' : '#11111b'};
-        border:1px solid ${on ? 'var(--accent,#7c6fff)' : 'rgba(255,255,255,0.12)'}">
-      <span onclick="piLoad(_pi.folders[${i}])" style="cursor:pointer;padding:4px 4px 4px 10px">⭐ ${_esc(f)}</span>
+        font-size:12px;background:${on ? 'rgba(56,189,248,0.25)' : '#11111b'};
+        border:1px solid ${on ? 'var(--accent,#38bdf8)' : 'rgba(255,255,255,0.12)'}">
+      <span onclick="piLoad(_pi.folders[${i}])" style="cursor:pointer;padding:4px 4px 4px 10px">${_esc(f)}</span>
       <span onclick="piRemoveFolder(${i})" title="Remove shortcut"
-            style="cursor:pointer;padding:4px 10px 4px 4px;color:#9399b2">✕</span>
+            style="cursor:pointer;padding:4px 10px 4px 4px;color:#9399b2">&times;</span>
     </span>`;
-  }).join('') : '<span style="font-size:11px;color:#6c7086">No saved folders — open one and press ⭐ Save folder.</span>';
+  }).join('') : '<span style="font-size:11px;color:#6c7086">No saved folders — open one and press Save folder.</span>';
   const btn = document.getElementById('pi-save-folder');
   if (btn) btn.disabled = !_pi.dir || _pi.folders.includes(_pi.dir);
 }
@@ -4335,8 +4335,8 @@ async function piLoad(dir) {
 function piRender() {
   const grid = document.getElementById('pi-grid');
   const folders = _pi.dirs.map((d, i) => `<div onclick="piLoad(_pi.dirs[${i}].path)" title="${_esc(d.name)}"
-      style="cursor:pointer;border-radius:6px;background:#181825;text-align:center;padding:14px 4px 6px">
-      <div style="font-size:34px;line-height:1">📁</div>
+      style="cursor:pointer;border-radius:6px;background:#16213e;text-align:center;padding:14px 4px 6px">
+      <div style="font-size:13px;font-weight:700;color:#38bdf8;font-family:var(--font-mono);line-height:2.4">[DIR]</div>
       <div style="font-size:10px;color:#9399b2;margin-top:6px;white-space:nowrap;
                   overflow:hidden;text-overflow:ellipsis">${_esc(d.name)}</div>
     </div>`).join('');
@@ -4346,13 +4346,13 @@ function piRender() {
     grid.innerHTML = folders + _pi.files.map((f, i) => {
       const on = _pi.sel.has(f.path);
       return `<div onclick="piToggle(${i})" title="${_esc(f.name)}"
-              style="cursor:pointer;border:2px solid ${on ? 'var(--accent,#7c6fff)' : 'transparent'};
-                     border-radius:6px;overflow:hidden;background:#181825;position:relative">
+              style="cursor:pointer;border:2px solid ${on ? 'var(--accent,#38bdf8)' : 'transparent'};
+                     border-radius:6px;overflow:hidden;background:#16213e;position:relative">
         <img src="/api/images/pi/file/${_pi.pid}?w=200&path=${encodeURIComponent(f.path)}&t=${f.mtime || 0}"
              loading="lazy" style="width:100%;height:84px;object-fit:cover;display:block">
         <div style="font-size:10px;color:#9399b2;padding:3px 4px;white-space:nowrap;
                     overflow:hidden;text-overflow:ellipsis">${_esc(f.name)}</div>
-        ${on ? '<div style="position:absolute;top:3px;right:4px;font-size:13px">✅</div>' : ''}
+        ${on ? '<div style="position:absolute;top:3px;right:4px;font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px;background:#e94560;color:#fff">SEL</div>' : ''}
       </div>`;
     }).join('');
   }
@@ -4388,7 +4388,7 @@ async function piImport() {
   const btn = document.getElementById('pi-import');
   const msg = document.getElementById('pi-msg');
   if (!paths.length) return alert('Select at least one image.');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Importing…'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Importing…'; }
   const bar = document.getElementById('pi-progress-bar');
   const pct = document.getElementById('pi-progress-pct');
   document.getElementById('pi-progress').style.display = 'flex';
@@ -4412,8 +4412,8 @@ async function piImport() {
   }
   const failed = paths.length - ok;
   if (msg) msg.innerHTML = failed
-    ? `<span style="color:#f38ba8">✓ ${ok} imported · ✗ ${failed} failed (still selected — retry) — ${_esc(lastErr)}</span>`
-    : `<span style="color:#86efac">✓ imported ${ok} image(s)</span>`;
+    ? `<span style="color:#f38ba8">${ok} imported · ${failed} failed (still selected — retry) — ${_esc(lastErr)}</span>`
+    : `<span style="color:#86efac">imported ${ok} image(s)</span>`;
   piRender();
   if (btn) { btn.disabled = false; btn.textContent = '⬇ Import selected'; }
   if (ok && State.activeProjectId === _pi.pid) navigate('images');
@@ -4432,19 +4432,19 @@ function openFolderImportModal() {
   m.innerHTML = `
     <div style="background:#1e1e2e;border:1px solid rgba(255,255,255,0.1);border-radius:10px;
                 padding:22px;width:560px;max-width:92vw;color:#cdd6f4;font-family:'DM Sans',sans-serif">
-      <div style="font-size:16px;font-weight:700;margin-bottom:4px">📁 Import from Folder</div>
+      <div style="font-size:16px;font-weight:700;margin-bottom:4px">Import from Folder</div>
       <div style="font-size:12px;color:#9399b2;margin-bottom:16px">
         Point to a folder on <b>this machine</b> holding images and (optionally) LabelMe
         annotations. Files are copied into a new project — nothing is uploaded.</div>
       <label style="font-size:12px;color:#9399b2">Images folder *</label>
       <div style="display:flex;gap:6px;align-items:stretch;margin:4px 0 12px">
         <input id="fi-images" placeholder="D:\\visionforge\\test_import\\images\\2" style="${inp};margin:0">
-        <button class="btn btn-secondary btn-sm" style="white-space:nowrap" onclick="openDirPicker('fi-images')">📂 Browse</button>
+        <button class="btn btn-secondary btn-sm" style="white-space:nowrap" onclick="openDirPicker('fi-images')">Browse</button>
       </div>
       <label style="font-size:12px;color:#9399b2">Annotations folder (optional)</label>
       <div style="display:flex;gap:6px;align-items:stretch;margin:4px 0 12px">
         <input id="fi-ann" placeholder="D:\\visionforge\\test_import\\annotations\\2" style="${inp};margin:0">
-        <button class="btn btn-secondary btn-sm" style="white-space:nowrap" onclick="openDirPicker('fi-ann')">📂 Browse</button>
+        <button class="btn btn-secondary btn-sm" style="white-space:nowrap" onclick="openDirPicker('fi-ann')">Browse</button>
       </div>
       <label style="font-size:12px;color:#9399b2">Project name *</label>
       <input id="fi-name" placeholder="My Project" style="${inp}">
@@ -4490,7 +4490,7 @@ function _openDirPickerUI(seed) {
                   width:560px;max-width:92vw;color:#cdd6f4;font-family:'DM Sans',sans-serif;
                   display:flex;flex-direction:column;max-height:80vh">
         <div style="padding:16px 18px 10px">
-          <div style="font-size:15px;font-weight:700;margin-bottom:8px">📂 Select folder</div>
+          <div style="font-size:15px;font-weight:700;margin-bottom:8px">Select folder</div>
           <div style="display:flex;gap:6px;align-items:center">
             <button class="btn btn-secondary btn-sm" onclick="_fsUp()" title="Up one level">⬆</button>
             <div id="vf-dir-path" style="flex:1;font-size:12px;color:#a6adc8;background:#11111b;
@@ -4529,11 +4529,11 @@ async function _fsBrowse(path) {
               style="padding:8px 10px;border-radius:6px;cursor:pointer;font-size:13px;display:flex;gap:8px"
               onmouseover="this.style.background='rgba(255,255,255,0.06)'"
               onmouseout="this.style.background='none'">
-           <span>${x.path.match(/^[A-Za-z]:\\?$/) ? '💽' : '📁'}</span><span>${x.name}</span></div>`
+           <span>${x.path.match(/^[A-Za-z]:\\?$/) ? '[DRV]' : '[DIR]'}</span><span>${x.name}</span></div>`
       ).join('');
     }
     const info = document.getElementById('vf-dir-info');
-    info.textContent = (d.image_count > 0) ? `📷 ${d.image_count} image(s) in this folder` : '';
+    info.textContent = (d.image_count > 0) ? `${d.image_count} image(s) in this folder` : '';
   } catch (e) {
     document.getElementById('vf-dir-list').innerHTML =
       `<div style="color:#f38ba8;padding:14px 2px;font-size:13px">${e.message}</div>`;
@@ -4614,7 +4614,7 @@ function _streamImport(url) {
         es.close();
         bar.style.width = '100%'; pct.textContent = '100%';
         document.getElementById('vf-imp-progress-section').style.display = 'none';
-        document.getElementById('vf-imp-phase').textContent = '✓ Import complete';
+        document.getElementById('vf-imp-phase').textContent = 'Import complete';
         const rows = [
           ['Project', d.name],
           ['Images imported', `${d.image_count} / ${d.images_total}`],
@@ -4627,7 +4627,7 @@ function _streamImport(url) {
         if (d.images_corrupt > 0) {
           const w = document.getElementById('vf-imp-warn');
           w.style.display = '';
-          w.textContent = `⚠ ${d.images_corrupt} image(s) failed to copy.`;
+          w.textContent = `${d.images_corrupt} image(s) failed to copy.`;
         }
         document.getElementById('vf-imp-result').style.display = '';
         _importDoneData = d;
@@ -4689,7 +4689,7 @@ async function openProjectSettings(projectId) {
     `<option value="${m.model_path}" ${proj.ai_model_path === m.model_path ? 'selected' : ''}>${m.label}</option>`
   ).join('');
 
-  openModal(`⚙ Project Settings — ${proj.name}`, `
+  openModal(`Project Settings — ${proj.name}`, `
     <div class="form-group">
       <label class="form-label">Project Name</label>
       <input class="form-input" id="ps-name" value="${proj.name}">
@@ -4701,7 +4701,7 @@ async function openProjectSettings(projectId) {
 
     <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);
                 padding:10px 0 6px;border-bottom:1px solid rgba(255,255,255,0.06);margin-bottom:12px">
-      🤖 AI Auto-Label Model
+      AI Auto-Label Model
     </div>
 
     ${models.length > 0 ? `
@@ -4720,9 +4720,9 @@ async function openProjectSettings(projectId) {
                placeholder="D:\\path\\to\\best.pt" style="flex:1"
                oninput="document.getElementById('ps-browser').style.display='none'">
         <button class="btn btn-secondary btn-sm" onclick="autoDetectLabels()"
-                style="white-space:nowrap;flex-shrink:0">🔍 Auto-detect</button>
+                style="white-space:nowrap;flex-shrink:0">Auto-detect</button>
         <button class="btn btn-secondary btn-sm" onclick="toggleModelBrowser('ps', '.pt')"
-                style="white-space:nowrap;flex-shrink:0">📂 Browse</button>
+                style="white-space:nowrap;flex-shrink:0">Browse</button>
       </div>
       <div id="ps-detect-result" style="font-size:11px;color:var(--text-muted);margin-top:4px"></div>
       <!-- inline file browser -->
@@ -4745,7 +4745,7 @@ async function openProjectSettings(projectId) {
       </div>
     </div>
     <button class="btn btn-secondary" id="ps-batch-btn" onclick="batchAiLabel(${projectId})">
-      🤖 Batch Label All Images
+      Batch Label All Images
     </button>
     <div id="ps-batch-result" style="font-size:12px;color:var(--text-muted);margin-top:8px"></div>
 
@@ -4765,7 +4765,7 @@ function _piSftpHtml(proj) {
   return `
     <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);
                 padding:10px 0 6px;border-bottom:1px solid rgba(255,255,255,0.06);margin-bottom:12px">
-      📷 Camera (Pi) — SFTP
+      Camera (Pi) — SFTP
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <div style="flex:2;min-width:180px">
@@ -4790,7 +4790,7 @@ function _piSftpHtml(proj) {
     </div>
     <div style="display:flex;gap:8px;align-items:center;margin:10px 0 14px">
       <button class="btn btn-secondary btn-sm" id="ps-pi-test"
-              onclick="testPiConnection(${proj.id})">🔌 Test connection</button>
+              onclick="testPiConnection(${proj.id})">Test connection</button>
       <span id="ps-pi-result" style="font-size:12px;color:var(--text-muted)"></span>
     </div>`;
 }
@@ -4811,7 +4811,7 @@ function _piSftpBody() {
 async function testPiConnection(pid) {
   const btn = document.getElementById('ps-pi-test');
   const out = document.getElementById('ps-pi-result');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Connecting…'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Connecting…'; }
   if (out) { out.style.color = 'var(--text-muted)'; out.textContent = ''; }
   try {
     // Send what is on screen, so Test works before Save.
@@ -4820,22 +4820,22 @@ async function testPiConnection(pid) {
       if (r.ok) {
         const where = `home ${r.cwd || ''}`;
         out.style.color = '#86efac';
-        out.textContent = `✓ connected in ${r.ms} ms — ${where}`;
+        out.textContent = `connected in ${r.ms} ms — ${where}`;
       } else {
         out.style.color = '#f38ba8';
-        out.textContent = `✗ ${r.error}`;
+        out.textContent = `${r.error}`;
       }
     }
   } catch (e) {
-    if (out) { out.style.color = '#f38ba8'; out.textContent = `✗ ${e.message}`; }
+    if (out) { out.style.color = '#f38ba8'; out.textContent = `${e.message}`; }
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '🔌 Test connection'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Test connection'; }
   }
 }
 
 /** Markup for one inline file browser, keyed by an id prefix so a modal can host several. */
 function _browserPanelHtml(prefix) {
-  return `<div id="${prefix}-browser" style="display:none;margin-top:6px;background:#0d0d1a;
+  return `<div id="${prefix}-browser" style="display:none;margin-top:6px;background:#11131a;
                 border:1px solid rgba(255,255,255,0.12);border-radius:6px;max-height:240px;
                 overflow-y:auto;font-size:12px">
             <div id="${prefix}-browser-path"
@@ -4876,7 +4876,7 @@ async function openOcrProjectSettings(proj) {
                placeholder="leave empty for auto — or point at an .onnx" style="flex:1"
                oninput="document.getElementById('${prefix}-browser').style.display='none'">
         <button class="btn btn-secondary btn-sm" onclick="toggleModelBrowser('${prefix}', '.onnx')"
-                style="white-space:nowrap;flex-shrink:0">📂 Browse</button>
+                style="white-space:nowrap;flex-shrink:0">Browse</button>
       </div>
       <div style="font-size:11px;margin-top:4px">
         ${(list || []).length ? `${list.length} exported run(s) available · ` : 'No exported runs of this kind yet · '}${eff}
@@ -4885,19 +4885,19 @@ async function openOcrProjectSettings(proj) {
     </div>`;
   };
 
-  openModal(`⚙ Project Settings — ${proj.name}`, `
+  openModal(`Project Settings — ${proj.name}`, `
     <div class="form-group">
       <label class="form-label">Project Name</label>
       <input class="form-input" id="ps-name" value="${_esc(proj.name)}">
     </div>
     <div style="font-size:11px;color:var(--text-muted);margin-bottom:12px">
-      🔤 OCR project · language <b>${_esc((proj.ocr_lang || 'en').toUpperCase())}</b> ·
+      OCR project · language <b>${_esc((proj.ocr_lang || 'en').toUpperCase())}</b> ·
       labels are fixed to <code>text</code>
     </div>
 
     <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);
                 padding:10px 0 6px;border-bottom:1px solid rgba(255,255,255,0.06);margin-bottom:12px">
-      🤖 OCR Models — Detection + Recognition
+      OCR Models — Detection + Recognition
     </div>
 
     ${section('det', 'Detection model (det)', 'finds the text boxes · .onnx',
@@ -4925,7 +4925,7 @@ async function openOcrProjectSettings(proj) {
       </div>
     </div>
     <button class="btn btn-secondary" id="ps-ocr-batch-btn" onclick="batchOcrLabel(${projectId})">
-      🤖 Batch Auto-Label Images
+      Batch Auto-Label Images
     </button>
     <div id="ps-ocr-batch-result" style="font-size:12px;color:var(--text-muted);margin-top:8px"></div>
 
@@ -4955,7 +4955,7 @@ function _detTuningHtml(p) {
   return `
     <div style="border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:10px 12px;margin-bottom:14px">
       <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">
-        📐 Box fit — applies to the trained det model only (the stock detector keeps its own defaults).
+        Box fit — applies to the trained det model only (the stock detector keeps its own defaults).
         Unclip grows the box in every direction at once; the pads below add margin on one axis only.
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -5058,19 +5058,19 @@ async function batchOcrLabel(projectId) {
     return alert('Could not save model selection: ' + e.message);
   }
 
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Labeling...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Labeling...'; }
   if (result) result.textContent = 'Running OCR on the project images…';
   try {
     const res = await API.post(
       `/api/ocr/auto-label-batch/${projectId}?min_score=${score}&scope=${scope}`, {}
     );
     if (result) result.innerHTML =
-      `<span style="color:#86efac">✓ Done — ${res.processed} labeled (${res.boxes} boxes), `
+      `<span style="color:#86efac">Done — ${res.processed} labeled (${res.boxes} boxes), `
       + `${res.skipped} skipped, ${res.failed} failed</span>`;
   } catch (e) {
     if (result) result.innerHTML = `<span style="color:#ef4444">Error: ${e.message}</span>`;
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '🤖 Batch Auto-Label Images'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Batch Auto-Label Images'; }
   }
 }
 
@@ -5110,18 +5110,18 @@ async function batchAiLabel(projectId) {
     return alert('Could not save model path: ' + e.message);
   }
 
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Labeling...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Labeling...'; }
   if (result) result.textContent = 'Running inference on all images…';
   try {
     const res = await API.post(
       `/api/inference/auto-label-batch/${projectId}?conf=${conf}&overwrite=${overwrite}`, {}
     );
     if (result) result.innerHTML =
-      `<span style="color:#86efac">✓ Done — ${res.processed} labeled, ${res.skipped} skipped, ${res.failed} failed</span>`;
+      `<span style="color:#86efac">Done — ${res.processed} labeled, ${res.skipped} skipped, ${res.failed} failed</span>`;
   } catch (e) {
     if (result) result.innerHTML = `<span style="color:#ef4444">Error: ${e.message}</span>`;
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '🤖 Batch Label All Images'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Batch Label All Images'; }
   }
 }
 
@@ -5129,13 +5129,13 @@ async function autoDetectLabels() {
   const modelPath = document.getElementById('ps-model-path')?.value.trim();
   const resultEl = document.getElementById('ps-detect-result');
   if (!modelPath) { if (resultEl) resultEl.textContent = 'Enter model path first'; return; }
-  if (resultEl) resultEl.textContent = '⏳ Loading model…';
+  if (resultEl) resultEl.textContent = 'Loading model…';
   try {
     const res = await API.get(`/api/inference/model-classes?model_path=${encodeURIComponent(modelPath)}`);
     const classes = res.classes || [];
     const labelsInput = document.getElementById('ps-labels');
     if (labelsInput) labelsInput.value = classes.join(', ');
-    if (resultEl) resultEl.innerHTML = `<span style="color:#86efac">✓ Found ${classes.length} class(es): ${classes.join(', ')}</span>`;
+    if (resultEl) resultEl.innerHTML = `<span style="color:#86efac">Found ${classes.length} class(es): ${classes.join(', ')}</span>`;
   } catch (e) {
     if (resultEl) resultEl.innerHTML = `<span style="color:#ef4444">Error: ${e.message}</span>`;
   }
@@ -5161,7 +5161,7 @@ async function _renderBrowser(path) {
   const pathEl = document.getElementById(`${prefix}-browser-path`);
   const listEl = document.getElementById(`${prefix}-browser-list`);
   if (!pathEl || !listEl) return;
-  pathEl.textContent = '⏳ Loading…';
+  pathEl.textContent = 'Loading…';
   listEl.innerHTML = '';
   try {
     const data = await API.get(
@@ -5185,7 +5185,7 @@ async function _renderBrowser(path) {
                            border-bottom:1px solid rgba(255,255,255,0.04)"
                     onmouseenter="this.style.background='rgba(255,255,255,0.04)'"
                     onmouseleave="this.style.background=''">
-                 <span style="color:#f59e0b">📁</span><span>${d.name}</span>
+                 <span style="color:#38bdf8;font-family:var(--font-mono);font-size:10px;font-weight:700">[DIR]</span><span>${d.name}</span>
                </div>`;
     }
     for (const f of data.files) {
@@ -5193,9 +5193,9 @@ async function _renderBrowser(path) {
       html += `<div onclick="selectModelFile('${esc}')"
                     style="padding:6px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;
                            border-bottom:1px solid rgba(255,255,255,0.04)"
-                    onmouseenter="this.style.background='rgba(124,111,255,0.12)'"
+                    onmouseenter="this.style.background='rgba(56,189,248,0.12)'"
                     onmouseleave="this.style.background=''">
-                 <span style="color:#86efac">⚖</span><span style="color:#c4b5fd">${f.name}</span>
+                 <span style="color:#4ade80;font-family:var(--font-mono);font-size:10px;font-weight:700">[PT]</span><span style="color:#7dd3fc">${f.name}</span>
                </div>`;
     }
     if (!data.dirs.length && !data.files.length) {

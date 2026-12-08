@@ -34,7 +34,7 @@ const Annotator = (() => {
   let _nameQuery = '';      // filename search (case-insensitive substring)
   let _nameTimer = null;
 
-  const COLORS = ['#7C6FFF','#FF6B6B','#4ECDC4','#FFE66D','#A8E6CF','#FF8B94','#B5D8EB','#D4A5A5','#F7D794','#C3ACE8'];
+  const COLORS = ['#38bdf8','#FF6B6B','#4ECDC4','#FFE66D','#A8E6CF','#FF8B94','#B5D8EB','#D4A5A5','#F7D794','#C3ACE8'];
   const labelColor = l => {
     const i = _labels.indexOf(l);
     return COLORS[(i >= 0 ? i : 0) % COLORS.length];
@@ -162,7 +162,7 @@ const Annotator = (() => {
   function _render() {
     if (!_canvas) return;
     _ctx.clearRect(0, 0, _canvas.width, _canvas.height);
-    _ctx.fillStyle = '#12121e';
+    _ctx.fillStyle = '#16213e';
     _ctx.fillRect(0, 0, _canvas.width, _canvas.height);
 
     if (_img.naturalWidth) {
@@ -262,7 +262,7 @@ const Annotator = (() => {
       _ctx.save();
       // preview polygon
       if (_sam.poly && _sam.poly.length >= 3) {
-        _ctx.strokeStyle = '#00e5a0'; _ctx.fillStyle = 'rgba(0,229,160,0.18)'; _ctx.lineWidth = 2;
+        _ctx.strokeStyle = '#38bdf8'; _ctx.fillStyle = 'rgba(56,189,248,0.18)'; _ctx.lineWidth = 2;
         _ctx.beginPath();
         _sam.poly.forEach((p, j) => { const [x, y] = toCvs(p[0], p[1]); j === 0 ? _ctx.moveTo(x, y) : _ctx.lineTo(x, y); });
         _ctx.closePath(); _ctx.fill(); _ctx.stroke();
@@ -275,13 +275,13 @@ const Annotator = (() => {
       }
       if (bx) {
         const [ax, ay] = toCvs(bx[0], bx[1]), [bx2, by2] = toCvs(bx[2], bx[3]);
-        _ctx.strokeStyle = '#7c6fff'; _ctx.lineWidth = 1.5; _ctx.setLineDash([5, 3]);
+        _ctx.strokeStyle = '#38bdf8'; _ctx.lineWidth = 1.5; _ctx.setLineDash([5, 3]);
         _ctx.strokeRect(ax, ay, bx2 - ax, by2 - ay); _ctx.setLineDash([]);
       }
       // prompt points: green + (include), red − (exclude)
       _sam.pts.forEach(p => {
         const [x, y] = toCvs(p.x, p.y);
-        _ctx.fillStyle = p.label ? '#00e5a0' : '#f87171';
+        _ctx.fillStyle = p.label ? '#38bdf8' : '#f87171';
         _ctx.beginPath(); _ctx.arc(x, y, 5, 0, Math.PI * 2); _ctx.fill();
         _ctx.strokeStyle = '#000'; _ctx.lineWidth = 1;
         _ctx.beginPath(); _ctx.moveTo(x - 3, y); _ctx.lineTo(x + 3, y);
@@ -323,9 +323,9 @@ const Annotator = (() => {
         hint.textContent = _tool === 'edit'    ? 'Drag to move / reshape · Alt+click a polygon point to delete it'
                          : _tool === 'polygon' ? 'Click to add points'
                          : _tool === 'circle'  ? 'Drag from the centre outwards'
-                         : _tool === 'sam'     ? (_sam.busy ? '✨ Auto Polygon: segmenting…'
-                             : _sam.poly ? `✨ Auto Polygon preview (${_sam.poly.length} pts) — Enter accept · click=include · Shift+click=exclude · drag=box · Ctrl+Z undo · Esc reset`
-                             : '✨ Auto Polygon — click or drag a box on an object · Shift+click to exclude · Enter to accept')
+                         : _tool === 'sam'     ? (_sam.busy ? 'Auto Polygon: segmenting…'
+                             : _sam.poly ? `Auto Polygon preview (${_sam.poly.length} pts) — Enter accept · click=include · Shift+click=exclude · drag=box · Ctrl+Z undo · Esc reset`
+                             : 'Auto Polygon — click or drag a box on an object · Shift+click to exclude · Enter to accept')
                          : 'Click and drag to draw';
       }
     }
@@ -556,7 +556,7 @@ const Annotator = (() => {
     if (!rec || (!_sam.pts.length && !_sam.box)) { _sam.poly = null; _render(); return; }
     const hint = document.getElementById('ann-hint');
     _sam.busy = true;
-    if (hint) hint.textContent = '✨ Auto Polygon: segmenting…';
+    if (hint) hint.textContent = 'Auto Polygon: segmenting…';
     _render();
     try {
       const body = { points: _sam.pts.map(p => [p.x, p.y]), labels: _sam.pts.map(p => p.label), simplify: 0.002 };
@@ -565,11 +565,11 @@ const Annotator = (() => {
       if (seq !== _samSeq) return;   // a newer prompt / clear / undo won — drop this result
       _sam.poly = (r.points && r.points.length >= 3) ? r.points : null;
       if (hint) hint.textContent = _sam.poly
-        ? `✨ Auto Polygon preview (${_sam.poly.length} pts) — Enter to accept · click=include · Shift+click=exclude · drag=box · Esc=reset`
-        : '✨ Auto Polygon: nothing found — click directly on the object';
+        ? `Auto Polygon preview (${_sam.poly.length} pts) — Enter to accept · click=include · Shift+click=exclude · drag=box · Esc=reset`
+        : 'Auto Polygon: nothing found — click directly on the object';
     } catch (err) {
       if (seq !== _samSeq) return;
-      if (hint) hint.textContent = '✨ Auto Polygon failed: ' + (err.message || err);
+      if (hint) hint.textContent = 'Auto Polygon failed: ' + (err.message || err);
     } finally {
       if (seq === _samSeq) { _sam.busy = false; _render(); }
     }
@@ -631,7 +631,7 @@ const Annotator = (() => {
         <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:10px">Select label</div>
         <input id="ann-lbl-filter" placeholder="Search, or type a new label…"
                autocomplete="off"
-               style="width:100%;background:#12121e;border:1px solid rgba(255,255,255,0.15);color:#fff;
+               style="width:100%;background:#16213e;border:1px solid rgba(255,255,255,0.15);color:#fff;
                       padding:8px 10px;border-radius:6px;font-size:13px;margin-bottom:8px">
         <div id="ann-lbl-list"
              style="max-height:240px;overflow-y:auto;margin-bottom:10px"></div>
@@ -642,8 +642,8 @@ const Annotator = (() => {
             Cancel
           </button>
           <button id="ann-lbl-ok"
-                  style="background:rgba(0,229,160,0.2);border:1px solid rgba(0,229,160,0.45);
-                         color:#00e5a0;padding:6px 14px;border-radius:5px;cursor:pointer;
+                  style="background:rgba(56,189,248,0.2);border:1px solid rgba(56,189,248,0.45);
+                         color:#38bdf8;padding:6px 14px;border-radius:5px;cursor:pointer;
                          font-size:12px;font-weight:600">
             OK
           </button>
@@ -675,7 +675,7 @@ const Annotator = (() => {
     list.innerHTML = opts.map(l => `
       <div class="ann-lbl-opt" data-label="${l}"
            style="display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:5px;cursor:pointer;
-                  background:${l === _pendingLabel ? 'rgba(0,229,160,0.14)' : 'transparent'}">
+                  background:${l === _pendingLabel ? 'rgba(56,189,248,0.14)' : 'transparent'}">
         <span style="width:10px;height:10px;border-radius:2px;background:${labelColor(l)};flex-shrink:0"></span>
         <span style="font-size:13px;color:#eee">${l}</span>
       </div>`).join('');
@@ -687,8 +687,8 @@ const Annotator = (() => {
       list.innerHTML += `
         <div class="ann-lbl-opt" data-label="__new__"
              style="display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:5px;cursor:pointer;
-                    background:rgba(0,229,160,0.14);border:1px dashed rgba(0,229,160,0.4);margin-top:4px">
-          <span style="font-size:13px;color:#00e5a0">+ Create “${query.trim()}”</span>
+                    background:rgba(56,189,248,0.14);border:1px dashed rgba(56,189,248,0.4);margin-top:4px">
+          <span style="font-size:13px;color:#38bdf8">+ Create “${query.trim()}”</span>
         </div>`;
       _pendingLabel = '__new__';
     }
@@ -848,21 +848,21 @@ const Annotator = (() => {
 
     menu.innerHTML =
       (onShape
-        ? item('✏ Edit Label', 'Annotator._canvasCtxEditLabel()', '') +
-          item('✥ Edit Shape', 'Annotator._canvasCtxEditShape()', 'E') +
+        ? item('Edit Label', 'Annotator._canvasCtxEditLabel()', '') +
+          item('Edit Shape', 'Annotator._canvasCtxEditShape()', 'E') +
           item('⧉ Copy', 'Annotator.copyShapes()', 'Ctrl+C') +
-          item('🗑 Delete Shape', 'Annotator._canvasCtxDelShape()', 'Del', true) +
+          item('Delete Shape', 'Annotator._canvasCtxDelShape()', 'Del', true) +
           '<div style="height:1px;background:rgba(255,255,255,0.08);margin:3px 0"></div>'
         : '') +
       (canPaste
-        ? item(`📌 Paste here${_clipboard.length > 1 ? ` (${_clipboard.length})` : ''}`,
+        ? item(`Paste here${_clipboard.length > 1 ? ` (${_clipboard.length})` : ''}`,
                'Annotator._canvasCtxPasteHere()', 'Ctrl+V') +
           '<div style="height:1px;background:rgba(255,255,255,0.08);margin:3px 0"></div>'
         : '') +
       item('↩ Undo', 'Annotator._canvasCtxUndo()', 'Ctrl+Z') +
       item('⤢ Reset Zoom', 'Annotator._canvasCtxResetZoom()', '0') +
       '<div style="height:1px;background:rgba(255,255,255,0.08);margin:3px 0"></div>' +
-      item('🗑 Delete Image', 'Annotator._canvasCtxDelImage()', '', true);
+      item('Delete Image', 'Annotator._canvasCtxDelImage()', '', true);
 
     menu.style.display = 'block';
     menu.style.left = `${Math.min(e.clientX, window.innerWidth - 195)}px`;
@@ -920,9 +920,9 @@ const Annotator = (() => {
           Select all
         </label>
         <div style="flex:1"></div>
-        ${nSel ? `<span style="font-size:10px;color:#a99dff">${nSel} selected</span>
+        ${nSel ? `<span style="font-size:10px;color:#38bdf8">${nSel} selected</span>
         <button onclick="Annotator._deleteSelected()" title="Delete selected (Del)"
-                style="background:none;border:none;color:#f87171;cursor:pointer;font-size:11px;padding:0 2px">🗑</button>` : ''}
+                style="background:none;border:none;color:#f87171;cursor:pointer;font-size:11px;padding:0 2px">Del</button>` : ''}
       </div>`;
 
     const rows = _shapes.map((s, i) => {
@@ -931,7 +931,7 @@ const Annotator = (() => {
       return `
       <div onclick="Annotator._selectShape(${i}, event)"
            style="display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:4px;cursor:pointer;margin-bottom:2px;
-                  background:${hot ? 'rgba(124,111,255,0.18)' : 'rgba(255,255,255,0.04)'}">
+                  background:${hot ? 'rgba(56,189,248,0.18)' : 'rgba(255,255,255,0.04)'}">
         <input type="checkbox" ${ticked ? 'checked' : ''}
                title="Select for copy / delete"
                onclick="event.stopPropagation();Annotator._toggleSelect(${i}, this.checked)"
@@ -941,9 +941,9 @@ const Annotator = (() => {
              onclick="event.stopPropagation();Annotator._editLabel(${i})"
              style="flex:1;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer">${s.label}</div>
         <div style="font-size:10px;color:rgba(255,255,255,0.35)">${
-          s.shape_type === 'rectangle' ? '▭' : s.shape_type === 'circle' ? '◯' : '⬡'}</div>
+          s.shape_type === 'rectangle' ? 'BOX' : s.shape_type === 'circle' ? 'CIR' : 'PLY'}</div>
         <button onclick="event.stopPropagation();Annotator._deleteShape(${i})"
-                style="background:none;border:none;color:rgba(255,255,255,0.35);cursor:pointer;font-size:11px;padding:0 2px;line-height:1">✕</button>
+                style="background:none;border:none;color:rgba(255,255,255,0.35);cursor:pointer;font-size:11px;padding:0 2px;line-height:1">&times;</button>
       </div>`;
     }).join('');
 
@@ -978,7 +978,7 @@ const Annotator = (() => {
     // Highlight in sidebar and keep the current thumbnail scrolled into view.
     document.querySelectorAll('.ann-thumb').forEach((el, i) => {
       const on = i === idx;
-      el.style.outline = on ? '2px solid #7C6FFF' : 'none';
+      el.style.outline = on ? '2px solid #38bdf8' : 'none';
       el.style.outlineOffset = '-2px';
       if (on) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
@@ -996,9 +996,9 @@ const Annotator = (() => {
    *  counted over the whole project (the batch ignores the current label filter). */
   function _updateAiNewCount() {
     const btn = document.getElementById('ann-ai-new-btn');
-    if (!btn || btn.disabled) return;   // don't stomp the "⏳ Labelling…" state mid-run
+    if (!btn || btn.disabled) return;   // don't stomp the "Labelling…" state mid-run
     const pending = _allImages.filter(i => !i.annotated).length;
-    btn.textContent = pending ? `🤖 AI Label New (${pending})` : '🤖 AI Label New';
+    btn.textContent = pending ? `AI Label New (${pending})` : 'AI Label New';
     btn.style.opacity = pending ? '1' : '0.5';
   }
 
@@ -1031,7 +1031,7 @@ const Annotator = (() => {
         <button id="ann-img-ctx-delete" onclick="Annotator._deleteCurrentCtxImg()"
           style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#f87171;cursor:pointer;border-radius:5px;font-size:13px"
           onmouseenter="this.style.background='rgba(239,68,68,0.15)'" onmouseleave="this.style.background='none'">
-          🗑 Delete Image
+          Delete Image
         </button>`;
       document.body.appendChild(menu);
       document.addEventListener('click', () => { menu.style.display = 'none'; });
@@ -1224,13 +1224,13 @@ const Annotator = (() => {
       }
       _images[_imgIdx].annotated = _shapes.length > 0;
       _buildThumbList();
-      document.querySelectorAll('.ann-thumb')[_imgIdx]?.style.setProperty('outline', '2px solid #7C6FFF');
+      document.querySelectorAll('.ann-thumb')[_imgIdx]?.style.setProperty('outline', '2px solid #38bdf8');
 
       // Flash save indicator
       const btn = document.getElementById('ann-save-btn');
       if (btn) {
         const orig = btn.textContent;
-        btn.textContent = '✓ Saved';
+        btn.textContent = 'Saved';
         btn.style.background = 'rgba(78,205,196,0.25)';
         setTimeout(() => { btn.textContent = orig; btn.style.background = ''; }, 1200);
       }
@@ -1400,34 +1400,41 @@ const Annotator = (() => {
    *  project, 47 of 47 predictions landed on top of a box that was already there. So drop
    *  the ones that do, and keep only what the image is actually missing. */
   function _dropDuplicates(newShapes, existing) {
-    const boxes = existing.map(sh => _bboxOf(sh.points));
+    const entries = existing.map(sh => ({ box: _bboxOf(sh.points), label: sh.label }));
     const keep = [];
     for (const s of newShapes) {
       const b = _bboxOf(s.points);
-      const dup = boxes.some(e => {
-        const [iou, contain] = _boxOverlap(b, e);
-        return iou >= AI_DUP_IOU || contain >= AI_DUP_CONTAIN;
+      const dup = entries.some(e => {
+        const [iou, contain] = _boxOverlap(b, e.box);
+        const sameLabel = s.label === e.label;
+        return iou >= AI_DUP_IOU || (sameLabel && contain >= AI_DUP_CONTAIN);
       });
       if (!dup) {
         keep.push(s);
-        boxes.push(b);          // also guards against two predictions on one object
+        entries.push({ box: b, label: s.label }); // also guards against two predictions on one object
       }
     }
     return keep;
   }
 
+  function _shapeModeParam() {
+    const mode = document.getElementById('ann-ai-shape')?.value || 'auto';
+    return `&shape_mode=${encodeURIComponent(mode)}`;
+  }
+
   async function aiLabel() {
     if (!_images[_imgIdx]) return;
     if (!_aiModelPath) {
-      alert('No AI model configured for this project.\nGo to Projects → ⚙ Settings to set a model path.');
+      alert('No AI model configured for this project.\nGo to Projects -> Settings to set a model path.');
       return;
     }
     const btn = document.getElementById('ann-ai-btn');
     const conf = parseFloat(document.getElementById('ann-ai-conf')?.value || '0.5');
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ Running...'; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Running...'; }
     try {
       const rec = _images[_imgIdx];
-      const result = await API.post(`/api/inference/auto-label/${rec.id}?conf=${conf}${_classConfParam()}`, {});
+      const result = await API.post(
+        `/api/inference/auto-label/${rec.id}?conf=${conf}${_shapeModeParam()}${_classConfParam()}`, {});
       const predicted = (result.shapes || []).map(s => ({
         label: s.label,
         shape_type: s.shape_type,
@@ -1440,16 +1447,18 @@ const Annotator = (() => {
       _updateShapesList();
       _render();
       if (btn) {
+        const polyCount = newShapes.filter(s => s.shape_type === 'polygon').length;
+        const typeNote = polyCount === newShapes.length && polyCount > 0 ? ' poly' : '';
         btn.textContent = dropped
-          ? `✓ ${newShapes.length} added, ${dropped} dup`
-          : `✓ ${newShapes.length} added`;
-        btn.style.background = 'rgba(34,197,94,0.3)';
+          ? `+${newShapes.length}${typeNote}, ${dropped} dup`
+          : `+${newShapes.length}${typeNote} added`;
+        btn.style.background = 'rgba(74, 222, 128, 0.25)';
       }
       setTimeout(() => {
-        if (btn) { btn.disabled = false; btn.textContent = '🤖 AI Label'; btn.style.background = ''; }
+        if (btn) { btn.disabled = false; btn.textContent = 'AI Label'; btn.style.background = ''; }
       }, 2000);
     } catch (e) {
-      if (btn) { btn.disabled = false; btn.textContent = '🤖 AI Label'; btn.style.background = ''; }
+      if (btn) { btn.disabled = false; btn.textContent = 'AI Label'; btn.style.background = ''; }
       alert('AI Label failed: ' + e.message);
     }
   }
@@ -1460,22 +1469,23 @@ const Annotator = (() => {
   async function aiLabelNew() {
     if (!_projectId) return;
     if (!_aiModelPath) {
-      alert('No AI model configured for this project.\nGo to Projects → ⚙ Settings to set a model path.');
+      alert('No AI model configured for this project.\nGo to Projects -> Settings to set a model path.');
       return;
     }
     const pending = _allImages.filter(i => !i.annotated).length;
     if (!pending) { alert('Every image is already annotated — nothing new to label.'); return; }
-    if (!confirm(`Run the AI model on ${pending} un-annotated image(s)?\n`
+    const shapeMode = document.getElementById('ann-ai-shape')?.value || 'auto';
+    if (!confirm(`Run the AI model (${shapeMode} shape) on ${pending} un-annotated image(s)?\n`
                + `Already-labelled images are skipped.`)) return;
 
     if (_dirty) await save();   // don't let the batch overwrite unsaved boxes on the current image
     const conf = parseFloat(document.getElementById('ann-ai-conf')?.value || '0.5');
     const btn = document.getElementById('ann-ai-new-btn');
     const orig = btn ? btn.textContent : '';
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ Labelling…'; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Labelling...'; }
     try {
       const r = await API.post(
-        `/api/inference/auto-label-batch/${_projectId}?conf=${conf}&overwrite=false${_classConfParam()}`, {});
+        `/api/inference/auto-label-batch/${_projectId}?conf=${conf}&overwrite=false${_shapeModeParam()}${_classConfParam()}`, {});
 
       // Refresh in place: keep the current filter and position, just reflect new labels.
       try { _allImages = await API.get(`/api/images/${_projectId}`); } catch (e) {}
@@ -1489,7 +1499,7 @@ const Annotator = (() => {
     } catch (e) {
       alert('AI Label New failed: ' + e.message);
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = orig || '🤖 AI Label New'; }
+      if (btn) { btn.disabled = false; btn.textContent = orig || 'AI Label New'; }
     }
   }
 
@@ -1510,13 +1520,13 @@ const Annotator = (() => {
     const btn = document.getElementById('ann-classconf-btn');
     if (btn) {
       const n = Object.keys(_classConf).length;
-      btn.textContent = n ? `⚙ Per-class Conf (${n})` : '⚙ Per-class Conf';
+      btn.textContent = n ? `Per-class Conf (${n})` : 'Per-class Conf';
     }
   }
 
   async function openClassConf() {
     if (!_aiModelPath) {
-      alert('No AI model configured for this project.\nGo to Projects → ⚙ Settings to set a model path.');
+      alert('No AI model configured for this project.\nGo to Projects → Settings to set a model path.');
       return;
     }
     const panel = document.getElementById('ann-classconf-panel');
@@ -1546,7 +1556,7 @@ const Annotator = (() => {
                value="${_classConf[c] ?? ''}" placeholder="${globalConf}"
                data-cls="${_escAttr(c)}"
                oninput="Annotator._setClassConf(this.dataset.cls, this.value)"
-               style="width:72px;background:#1e1e30;border:1px solid rgba(255,255,255,0.15);color:#fff;
+               style="width:72px;background:#0f3460;border:1px solid rgba(255,255,255,0.15);color:#fff;
                       padding:4px 6px;border-radius:4px;font-size:12px;text-align:center">
       </div>`).join('');
   }
@@ -1582,7 +1592,7 @@ const Annotator = (() => {
     const btn = document.getElementById('ann-paste-btn');
     if (!btn) return;
     const n = _clipboard.length;
-    btn.textContent = n ? `📋 Paste (${n})` : '📋 Paste';
+    btn.textContent = n ? `Paste (${n})` : 'Paste';
     btn.style.opacity = n ? '1' : '0.5';
   }
 
@@ -1636,7 +1646,7 @@ const Annotator = (() => {
     _updateShapesList();
     _render();
     await save();
-    _flashCopyBtn('ann-paste-btn', `📋 ${_shapes.length - start} pasted`);
+    _flashCopyBtn('ann-paste-btn', `${_shapes.length - start} pasted`);
   }
 
   /** Drop the clipboard at an image point (right-click "Paste here"). The whole group
@@ -1665,7 +1675,7 @@ const Annotator = (() => {
     _updateShapesList();
     _render();
     await save();
-    _flashCopyBtn('ann-paste-btn', `📋 ${_shapes.length - start} pasted`);
+    _flashCopyBtn('ann-paste-btn', `${_shapes.length - start} pasted`);
   }
 
   function _canvasCtxPasteHere() {

@@ -9,7 +9,7 @@ let _currentRunId = null;
 // ── Train Page ─────────────────────────────────────────────────────────────
 async function renderTrain(el) {
   if (!State.activeProjectId) {
-    el.innerHTML = '<div class="empty-state"><div class="empty-icon">🚀</div><p>Select a project first</p></div>';
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">TRN</div><p>Select a project first</p></div>';
     return;
   }
 
@@ -35,12 +35,12 @@ async function renderTrain(el) {
           <!-- Pipeline mode toggle -->
           <div style="display:flex;gap:8px;margin-bottom:14px">
             <button id="mode-yolo-btn" onclick="setTopMode('yolo')"
-              style="flex:1;padding:8px 12px;border-radius:8px;border:2px solid ${pipelineMode==='yolo'?'var(--accent)':'rgba(255,255,255,0.12)'};background:${pipelineMode==='yolo'?'rgba(124,111,255,0.18)':'rgba(255,255,255,0.04)'};color:${pipelineMode==='yolo'?'#c4b5fd':'rgba(255,255,255,0.6)'};cursor:pointer;font-size:12px;font-weight:600;transition:all .15s">
-              🎯 Supervised (YOLO)
+              style="flex:1;padding:8px 12px;border-radius:8px;border:2px solid ${pipelineMode==='yolo'?'var(--accent)':'rgba(255,255,255,0.12)'};background:${pipelineMode==='yolo'?'rgba(56,189,248,0.18)':'rgba(255,255,255,0.04)'};color:${pipelineMode==='yolo'?'#7dd3fc':'rgba(255,255,255,0.6)'};cursor:pointer;font-size:12px;font-weight:600;transition:all .15s">
+              Supervised (YOLO)
             </button>
             <button id="mode-anomaly-btn" onclick="setTopMode('anomaly')"
               style="flex:1;padding:8px 12px;border-radius:8px;border:2px solid ${pipelineMode==='anomaly'?'#f59e0b':'rgba(255,255,255,0.12)'};background:${pipelineMode==='anomaly'?'rgba(245,158,11,0.15)':'rgba(255,255,255,0.04)'};color:${pipelineMode==='anomaly'?'#fcd34d':'rgba(255,255,255,0.6)'};cursor:pointer;font-size:12px;font-weight:600;transition:all .15s">
-              🔍 Unsupervised (Anomaly)
+              Unsupervised (Anomaly)
             </button>
           </div>
 
@@ -55,12 +55,12 @@ async function renderTrain(el) {
                 const localActive = m==='local';
                 return `
               <button id="method-local-btn" onclick="setTrainMethod('local')"
-                style="flex:1;padding:7px 10px;border-radius:7px;border:2px solid ${localActive?'var(--accent)':'rgba(255,255,255,0.12)'};background:${localActive?'rgba(124,111,255,0.18)':'rgba(255,255,255,0.04)'};color:${localActive?'#c4b5fd':'rgba(255,255,255,0.6)'};cursor:pointer;font-size:12px;font-weight:600">
-                💻 Local GPU
+                style="flex:1;padding:7px 10px;border-radius:7px;border:2px solid ${localActive?'var(--accent)':'rgba(255,255,255,0.12)'};background:${localActive?'rgba(56,189,248,0.18)':'rgba(255,255,255,0.04)'};color:${localActive?'#7dd3fc':'rgba(255,255,255,0.6)'};cursor:pointer;font-size:12px;font-weight:600">
+                Local GPU
               </button>
               <button id="method-central-btn" onclick="setTrainMethod('central')"
                 style="flex:1;padding:7px 10px;border-radius:7px;border:2px solid ${!localActive?'#4ade80':'rgba(255,255,255,0.12)'};background:${!localActive?'rgba(34,197,94,0.15)':'rgba(255,255,255,0.04)'};color:${!localActive?'#86efac':'rgba(255,255,255,0.6)'};cursor:pointer;font-size:12px;font-weight:600">
-                🖥 Central GPU Server
+                Central GPU Server
               </button>`; })()}
             </div>
           </div>
@@ -75,7 +75,7 @@ async function renderTrain(el) {
                   oninput="localStorage.setItem('vf_central_url',this.value)">
                 <button onclick="testCentralServer()" id="central-test-btn"
                   style="white-space:nowrap;padding:0 14px;background:rgba(34,197,94,0.18);border:1px solid rgba(34,197,94,0.4);color:#86efac;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600">
-                  🔌 Test
+                  Test
                 </button>
               </div>
               <div id="central-test-result" style="margin-top:6px;font-size:11px;display:none"></div>
@@ -91,8 +91,8 @@ async function renderTrain(el) {
           <!-- Simple / Advanced UI switch. Simple = only epochs + augmentation; everything else
                (model=yolo26n, batch auto, optimizer auto, imgsz 640) is chosen for the user. -->
           <div style="display:flex;gap:8px;margin-bottom:12px">
-            <button type="button" id="ui-simple-btn" class="btn btn-sm" onclick="setTrainUiMode('simple')">✨ Simple</button>
-            <button type="button" id="ui-advanced-btn" class="btn btn-sm btn-secondary" onclick="setTrainUiMode('advanced')">⚙️ Advanced</button>
+            <button type="button" id="ui-simple-btn" class="btn btn-sm" onclick="setTrainUiMode('simple')">Simple</button>
+            <button type="button" id="ui-advanced-btn" class="btn btn-sm btn-secondary" onclick="setTrainUiMode('advanced')">Advanced</button>
           </div>
 
           <div class="config-grid">
@@ -124,7 +124,7 @@ async function renderTrain(el) {
                 ondragover="event.preventDefault();this.style.borderColor='var(--accent)'"
                 ondragleave="this.style.borderColor='rgba(255,255,255,0.15)'"
                 ondrop="handleCustomModelDrop(event)">
-                <div style="font-size:22px;margin-bottom:6px">📦</div>
+                <div style="font-size:12px;font-weight:700;color:#38bdf8;font-family:var(--font-mono);margin-bottom:6px">[PT MODEL]</div>
                 <div style="font-size:13px;color:var(--text-muted)">Click or drag a <code>.pt</code> file here</div>
                 <div id="custom-model-status" style="margin-top:8px;font-size:12px"></div>
               </div>
@@ -206,7 +206,7 @@ async function renderTrain(el) {
               <div>
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
                   <div class="form-label" style="margin:0">Preview <span style="color:var(--text-muted);font-size:10px">auto-shuffles · this project</span></div>
-                  <button type="button" class="btn btn-sm btn-secondary" onclick="refreshAugPreview(true)">🔄</button>
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="refreshAugPreview(true)">Shuffle</button>
                 </div>
                 <div style="text-align:center">
                   <img id="aug-preview-img" style="max-width:100%;max-height:360px;border-radius:8px;background:#111;min-height:60px" alt="augmentation preview">
@@ -228,8 +228,8 @@ async function renderTrain(el) {
             <button type="button" id="adv-toggle-btn"
               onclick="toggleAdvancedParams()"
               style="width:100%;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 14px;cursor:pointer;color:var(--text-primary);font-family:inherit;font-size:12px;font-weight:600;letter-spacing:0.5px">
-              <span>⚙️ Advanced Parameters</span>
-              <span id="adv-arrow" style="font-size:10px;opacity:0.55;transition:transform .2s">▼ EXPAND</span>
+              <span>Advanced Parameters</span>
+              <span id="adv-arrow" style="font-size:10px;opacity:0.55;transition:transform .2s">EXPAND</span>
             </button>
           </div>
 
@@ -461,7 +461,7 @@ async function renderTrain(el) {
 
               <!-- Pre-Tiling group label -->
               <div class="form-group" style="grid-column:1/-1;margin-bottom:0">
-                <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.06)">🔬 Pre-Tiling <span style="text-transform:none;letter-spacing:0;font-weight:400;opacity:0.8">— slice images into overlapping tiles for very small defects</span></div>
+                <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.06)">Pre-Tiling <span style="text-transform:none;letter-spacing:0;font-weight:400;opacity:0.8">— slice images into overlapping tiles for very small defects</span></div>
               </div>
 
               <div class="form-group" style="grid-column:1/-1">
@@ -571,10 +571,10 @@ async function renderTrain(el) {
             </div>
 
             <!-- Augmentation section -->
-            <div style="margin-top:12px;border:1px solid rgba(124,111,255,0.2);border-radius:8px;overflow:hidden">
-              <div style="padding:8px 14px;background:rgba(124,111,255,0.1);display:flex;align-items:center;gap:10px;cursor:pointer" onclick="toggleAnomalyAug()">
+            <div style="margin-top:12px;border:1px solid rgba(56,189,248,0.2);border-radius:8px;overflow:hidden">
+              <div style="padding:8px 14px;background:rgba(56,189,248,0.1);display:flex;align-items:center;gap:10px;cursor:pointer" onclick="toggleAnomalyAug()">
                 <input type="checkbox" id="cfg-anomaly-aug-enabled" checked style="width:14px;height:14px;accent-color:var(--accent)" onclick="event.stopPropagation();toggleAnomalyAug()">
-                <span style="font-size:12px;font-weight:600;color:#c4b5fd">Data Augmentation</span>
+                <span style="font-size:12px;font-weight:600;color:#7dd3fc">Data Augmentation</span>
                 <span style="font-size:11px;color:rgba(255,255,255,0.45);margin-left:4px">expand training variety</span>
               </div>
               <div id="anomaly-aug-fields" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px 14px">
@@ -613,14 +613,14 @@ async function renderTrain(el) {
           <div class="flex gap-8 mt-12">
             ${pipelineMode === 'anomaly' ? `
               <button class="btn btn-primary" id="start-btn" onclick="startAnomalyTraining()" ${activeAnomalyRun ? 'disabled' : ''}>
-                🔍 ${activeAnomalyRun ? 'Training Running...' : 'Start Anomaly Training'}
+                ${activeAnomalyRun ? 'Training Running...' : 'Start Anomaly Training'}
               </button>
-              ${activeAnomalyRun ? `<button class="btn btn-danger" onclick="stopAnomalyTraining(${activeAnomalyRun.id})">⏹ Stop</button>` : ''}
+              ${activeAnomalyRun ? `<button class="btn btn-danger" onclick="stopAnomalyTraining(${activeAnomalyRun.id})">Stop</button>` : ''}
             ` : `
               <button class="btn btn-primary" id="start-btn" onclick="startTraining()" ${activeRun ? 'disabled' : ''}>
-                🚀 ${activeRun ? 'Training Running...' : 'Start Training'}
+                ${activeRun ? 'Training Running...' : 'Start Training'}
               </button>
-              ${activeRun ? `<button class="btn btn-danger" onclick="stopTraining(${activeRun.id})">⏹ Stop</button>` : ''}
+              ${activeRun ? `<button class="btn btn-danger" onclick="stopTraining(${activeRun.id})">Stop</button>` : ''}
             `}
           </div>
           ${pipelineMode !== 'anomaly' ? `<div id="train-estimate" style="margin-top:10px;font-size:12px"></div>` : ''}
@@ -632,7 +632,7 @@ async function renderTrain(el) {
         <div class="card-header">
           <div class="card-title">Live Metrics</div>
           <span class="tag ${(activeRun || activeAnomalyRun) ? 'purple' : 'muted'}" id="run-status">
-            ${(activeRun || activeAnomalyRun) ? '⚡ RUNNING' : 'IDLE'}
+            ${(activeRun || activeAnomalyRun) ? 'RUNNING' : 'IDLE'}
           </span>
         </div>
         <div class="card-body">
@@ -663,8 +663,8 @@ async function renderTrain(el) {
               <div class="progress-track"><div class="progress-fill green" id="bar-epoch" style="width:0%"></div></div>
             </div>
             <div style="display:flex;gap:20px;margin-top:10px;font-size:12px;color:var(--text-secondary)">
-              <span>⏱ Elapsed <b id="metric-elapsed" style="color:var(--text-muted)">—</b></span>
-              <span>⏳ ETA <b id="metric-eta" style="color:var(--accent)">—</b></span>
+              <span>Elapsed <b id="metric-elapsed" style="color:var(--text-muted)">—</b></span>
+              <span>ETA <b id="metric-eta" style="color:var(--accent)">—</b></span>
             </div>
           </div>
         </div>
@@ -811,7 +811,7 @@ function _toggleAutoLr() {
 
 function _fmtEstimate(r) {
   if (!r || !r.n_train)
-    return '<span style="color:var(--text-muted)">⏱ estimate — add images / build the dataset first</span>';
+    return '<span style="color:var(--text-muted)">estimate — add images / build the dataset first</span>';
   const basis = r.basis === 'history' ? 'from past runs' : 'rough guess';
   let vram = '';
   if (r.free_vram_gb != null) {
@@ -821,9 +821,9 @@ function _fmtEstimate(r) {
       ? `~${r.est_vram_need_gb} GB (auto ~60% VRAM)`
       : `~${r.est_vram_need_gb} GB${vb}`;
     vram = ` · VRAM ${need} / ${r.free_vram_gb} GB free`
-         + ` <span style="color:${col}">${r.fits ? '✓' : '⚠ may not fit'}</span>`;
+         + ` <span style="color:${col}">${r.fits ? '' : 'may not fit'}</span>`;
   }
-  return `⏱ <b>~${r.est_human}</b> · ${r.epochs} epochs · ${r.n_train} imgs${vram}`
+  return `<b>~${r.est_human}</b> · ${r.epochs} epochs · ${r.n_train} imgs${vram}`
        + ` <span style="color:var(--text-muted)">(${basis})</span>`;
 }
 
@@ -950,7 +950,7 @@ function renderSimpleModelOptions() {
       + runs.map(r => `<option value="__run_${r.id}__"${curVal === `__run_${r.id}__` ? ' selected' : ''}>Run #${r.id} — ${r.model_variant} (mAP ${(r.best_map || 0).toFixed(3)})</option>`).join('')
       + `</optgroup>`;
   }
-  html += `<optgroup label="External"><option value="__custom__"${curVal === '__custom__' ? ' selected' : ''}>➕ Upload model (.pt)…</option></optgroup>`;
+  html += `<optgroup label="External"><option value="__custom__"${curVal === '__custom__' ? ' selected' : ''}>Upload model (.pt)…</option></optgroup>`;
   sel.innerHTML = html;
 }
 
@@ -974,7 +974,7 @@ function setTrainUiMode(mode) {
     const ap = document.getElementById('adv-params');
     if (ap) ap.style.display = 'none';
     const arrow = document.getElementById('adv-arrow');
-    if (arrow) { arrow.textContent = '▼ EXPAND'; arrow.style.transform = ''; }
+    if (arrow) { arrow.textContent = 'EXPAND'; arrow.style.transform = ''; }
   }
   // Active-button styling.
   const sb = document.getElementById('ui-simple-btn'), ab = document.getElementById('ui-advanced-btn');
@@ -1036,8 +1036,8 @@ function setTrainMethod(method) {
   const cb = document.getElementById('method-central-btn');
   if (lb) {
     lb.style.border = isLocal ? '2px solid var(--accent)' : '2px solid rgba(255,255,255,0.12)';
-    lb.style.background = isLocal ? 'rgba(124,111,255,0.18)' : 'rgba(255,255,255,0.04)';
-    lb.style.color = isLocal ? '#c4b5fd' : 'rgba(255,255,255,0.6)';
+    lb.style.background = isLocal ? 'rgba(56,189,248,0.18)' : 'rgba(255,255,255,0.04)';
+    lb.style.color = isLocal ? '#7dd3fc' : 'rgba(255,255,255,0.6)';
   }
   if (cb) {
     cb.style.border = !isLocal ? '2px solid #4ade80' : '2px solid rgba(255,255,255,0.12)';
@@ -1053,7 +1053,7 @@ async function testCentralServer() {
   const btn   = document.getElementById('central-test-btn');
   if (!url) { alert('Enter server URL first'); return; }
   res.style.display = '';
-  res.innerHTML = '<span style="color:rgba(255,255,255,0.5)">⏳ Testing...</span>';
+  res.innerHTML = '<span style="color:rgba(255,255,255,0.5)">Testing...</span>';
   btn.disabled = true;
   try {
     const params = new URLSearchParams({ url });
@@ -1063,12 +1063,12 @@ async function testCentralServer() {
       ? `<div style="margin-top:4px;color:rgba(255,255,255,0.35);font-size:10px;line-height:1.5">${data.probes.map(p=>`• ${p}`).join('<br>')}</div>`
       : '';
     if (data.ok) {
-      res.innerHTML = `<span style="color:#4ade80">✅ ${data.detail}</span>${probeHtml}`;
+      res.innerHTML = `<span style="color:#4ade80">${data.detail}</span>${probeHtml}`;
     } else {
-      res.innerHTML = `<span style="color:#f87171">❌ ${data.detail}</span>${probeHtml}`;
+      res.innerHTML = `<span style="color:#f87171">${data.detail}</span>${probeHtml}`;
     }
   } catch(e) {
-    res.innerHTML = `<span style="color:#f87171">❌ ${e.message}</span>`;
+    res.innerHTML = `<span style="color:#f87171">${e.message}</span>`;
   } finally {
     btn.disabled = false;
   }
@@ -1079,15 +1079,15 @@ async function stopTraining(runId) {
 
   // Give immediate visual feedback — disable button and show stopping state
   const btn = document.querySelector(`button[onclick="stopTraining(${runId})"]`);
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Stopping...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Stopping...'; }
   const statusEl = document.getElementById('run-status');
-  if (statusEl) { statusEl.textContent = '⏳ STOPPING'; statusEl.className = 'tag muted'; }
+  if (statusEl) { statusEl.textContent = 'STOPPING'; statusEl.className = 'tag muted'; }
 
   try {
     await API.post(`/api/training/stop/${runId}`);
   } catch (e) {
     alert('Failed to send stop signal: ' + e.message);
-    if (btn) { btn.disabled = false; btn.textContent = '⏹ Stop'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Stop'; }
     return;
   }
 
@@ -1134,7 +1134,7 @@ function _showMlflowStatus(res) {
           title="${res.experiment_url ? "Open this project's runs in MLflow" : 'Open MLflow'}">MLflow ↗</a>`
     : '';
   el.innerHTML = res.reason
-    ? `<span style="color:#f59e0b;margin-right:6px" title="${reason}">⚠ MLflow not reachable</span>${link}`
+    ? `<span style="color:#f59e0b;margin-right:6px" title="${reason}">MLflow not reachable</span>${link}`
     : link;
 }
 
@@ -1233,7 +1233,7 @@ function renderUploadProgress(m) {
   const val = document.getElementById('upload-pct-val');
   const bar = document.getElementById('bar-upload');
   const bytes = document.getElementById('upload-bytes');
-  if (val) val.textContent = m.waiting_server ? '100% ⏳' : pct + '%';
+  if (val) val.textContent = m.waiting_server ? '100% ' : pct + '%';
   if (bar) bar.style.width = pct + '%';
   if (bytes) {
     bytes.textContent = m.waiting_server
@@ -1413,7 +1413,7 @@ function updateLog(lines) {
 function updateRunStatus(status) {
   const el = document.getElementById('run-status');
   if (!el) return;
-  const labels = { running: '⚡ RUNNING', stopping: '⏳ STOPPING...', done: '✅ DONE', failed: '❌ FAILED', stopped: '⏹ STOPPED' };
+  const labels = { running: 'RUNNING', stopping: 'STOPPING...', done: 'DONE', failed: 'FAILED', stopped: 'STOPPED' };
   el.textContent = labels[status] || status.toUpperCase();
 }
 
@@ -1668,11 +1668,11 @@ async function uploadCustomModel(file) {
     const data = await resp.json();
     window._customModelPath = data.path;
     if (drop) drop.style.borderColor = 'var(--accent)';
-    if (status) status.innerHTML = `<span style="color:#22c55e">✓ ${data.filename} (${data.size_mb} MB) — ready</span>`;
+    if (status) status.innerHTML = `<span style="color:#22c55e">${data.filename} (${data.size_mb} MB) — ready</span>`;
   } catch (e) {
     window._customModelPath = null;
     if (drop) drop.style.borderColor = 'rgba(239,68,68,0.6)';
-    if (status) status.innerHTML = `<span style="color:var(--error)">❌ Upload failed: ${e.message}</span>`;
+    if (status) status.innerHTML = `<span style="color:var(--error)">Upload failed: ${e.message}</span>`;
   }
 }
 
@@ -1695,13 +1695,13 @@ async function loadGpuInfo() {
         sel.value = '0'; // default to first GPU
       }
       const names = info.gpus.map(g => `${g.name} ${g.total_memory_gb}GB`).join(', ');
-      badge.innerHTML = `<span style="color:#22c55e">✓ CUDA ${info.cuda_version} &mdash; ${names}</span>`;
+      badge.innerHTML = `<span style="color:#22c55e">CUDA ${info.cuda_version} &mdash; ${names}</span>`;
     } else if (info.mps_available) {
-      badge.innerHTML = `<span style="color:#22c55e">✓ Apple MPS available</span>`;
+      badge.innerHTML = `<span style="color:#22c55e">Apple MPS available</span>`;
       const sel = document.getElementById('cfg-device');
       if (sel) { const opt = new Option('Apple MPS', 'mps'); sel.add(opt); sel.value = 'mps'; }
     } else {
-      badge.innerHTML = `<span style="color:#f59e0b">⚠ No GPU detected (CPU only) &mdash; PyTorch ${info.torch_version}</span>`;
+      badge.innerHTML = `<span style="color:#f59e0b">No GPU detected (CPU only) &mdash; PyTorch ${info.torch_version}</span>`;
       if (info.install_hint) {
         badge.innerHTML += `<div style="margin-top:4px;color:var(--text-muted);line-height:1.5">
           To enable GPU: restart the server after running:<br>
@@ -1723,7 +1723,7 @@ function toggleAdvancedParams() {
   if (!panel) return;
   const open = panel.style.display !== 'none';
   panel.style.display = open ? 'none' : 'block';
-  if (arrow) arrow.textContent = open ? '▼ EXPAND' : '▲ COLLAPSE';
+  if (arrow) arrow.textContent = open ? 'EXPAND' : 'COLLAPSE';
 }
 
 function resetAdvancedParams() {
@@ -1791,7 +1791,7 @@ function resetAdvancedParams() {
 // ── Results Page ───────────────────────────────────────────────────────────
 async function renderResults(el) {
   if (!State.activeProjectId) {
-    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><p>Select a project first</p></div>';
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">RES</div><p>Select a project first</p></div>';
     return;
   }
   const [runs, anomalyRuns] = await Promise.all([
@@ -1804,7 +1804,7 @@ async function renderResults(el) {
   if (doneYolo.length + doneAnomaly.length === 0) {
     el.innerHTML = `
       <div class="empty-state">
-        <div class="empty-icon">📊</div>
+        <div class="empty-icon">RES</div>
         <p>No completed training runs yet</p>
         <p class="text-muted" style="font-size:12px">Finish a training run to see results here</p>
       </div>`;
@@ -1857,7 +1857,7 @@ async function _loadYoloResults(runId) {
   let data;
   try { data = await API.get(`/api/training/results/${runId}`); }
   catch (e) {
-    container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><p>${e.message}</p></div>`;
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">WARN</div><p>${e.message}</p></div>`;
     return;
   }
 
@@ -1867,20 +1867,20 @@ async function _loadYoloResults(runId) {
 
   // Chart label map for display
   const chartMeta = {
-    'results.png': { label: '📈 Training Overview', desc: 'Loss & metrics across all epochs' },
-    'confusion_matrix.png': { label: '🔲 Confusion Matrix', desc: 'Raw counts per class' },
-    'confusion_matrix_normalized.png': { label: '🔲 Confusion Matrix (norm)', desc: 'Normalized per class' },
-    'BoxF1_curve.png': { label: '📉 Box F1 Curve', desc: 'Box F1 vs confidence threshold' },
-    'BoxPR_curve.png': { label: '📉 Box PR Curve', desc: 'Box Precision-Recall tradeoff' },
-    'BoxP_curve.png': { label: '📉 Box Precision Curve', desc: 'Box precision vs confidence' },
-    'BoxR_curve.png': { label: '📉 Box Recall Curve', desc: 'Box recall vs confidence' },
-    'MaskF1_curve.png': { label: '📉 Mask F1 Curve', desc: 'Mask F1 vs confidence threshold' },
-    'MaskPR_curve.png': { label: '📉 Mask PR Curve', desc: 'Mask Precision-Recall tradeoff' },
-    'MaskP_curve.png': { label: '📉 Mask Precision Curve', desc: 'Mask precision vs confidence' },
-    'MaskR_curve.png': { label: '📉 Mask Recall Curve', desc: 'Mask recall vs confidence' },
-    'labels.jpg': { label: '🏷️ Label Distribution', desc: 'Class and bbox distribution' },
-    'val_batch0_labels.jpg': { label: '🖼 Val Batch — Labels', desc: 'Ground truth labels on validation batch' },
-    'val_batch0_pred.jpg': { label: '🖼 Val Batch — Predictions', desc: 'Model predictions on validation batch' },
+    'results.png': { label: 'Training Overview', desc: 'Loss & metrics across all epochs' },
+    'confusion_matrix.png': { label: 'Confusion Matrix', desc: 'Raw counts per class' },
+    'confusion_matrix_normalized.png': { label: 'Confusion Matrix (norm)', desc: 'Normalized per class' },
+    'BoxF1_curve.png': { label: 'Box F1 Curve', desc: 'Box F1 vs confidence threshold' },
+    'BoxPR_curve.png': { label: 'Box PR Curve', desc: 'Box Precision-Recall tradeoff' },
+    'BoxP_curve.png': { label: 'Box Precision Curve', desc: 'Box precision vs confidence' },
+    'BoxR_curve.png': { label: 'Box Recall Curve', desc: 'Box recall vs confidence' },
+    'MaskF1_curve.png': { label: 'Mask F1 Curve', desc: 'Mask F1 vs confidence threshold' },
+    'MaskPR_curve.png': { label: 'Mask PR Curve', desc: 'Mask Precision-Recall tradeoff' },
+    'MaskP_curve.png': { label: 'Mask Precision Curve', desc: 'Mask precision vs confidence' },
+    'MaskR_curve.png': { label: 'Mask Recall Curve', desc: 'Mask recall vs confidence' },
+    'labels.jpg': { label: 'Label Distribution', desc: 'Class and bbox distribution' },
+    'val_batch0_labels.jpg': { label: 'Val Batch — Labels', desc: 'Ground truth labels on validation batch' },
+    'val_batch0_pred.jpg': { label: 'Val Batch — Predictions', desc: 'Model predictions on validation batch' },
   };
 
   // Summary chips from CSV
@@ -1938,16 +1938,16 @@ async function _loadYoloResults(runId) {
     <!-- Error analysis — wrong predictions on the val set -->
     <div class="card">
       <div class="card-header">
-        <div class="card-title">🔍 Wrong Predictions (val set)</div>
+        <div class="card-title">Wrong Predictions (val set)</div>
         <div style="display:flex;align-items:center;gap:8px">
           <span style="font-size:11px;color:var(--text-muted)">conf</span>
           <input id="err-conf" type="number" value="0.25" step="0.05" min="0.05" max="0.95"
-                 style="width:60px;background:#1e1e30;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:4px 6px;border-radius:4px;font-size:12px;text-align:center">
+                 style="width:60px;background:#0f3460;border:1px solid rgba(255,255,255,0.15);color:#fff;padding:4px 6px;border-radius:4px;font-size:12px;text-align:center">
           <button class="btn btn-primary btn-sm" id="err-run-btn" onclick="analyzeErrors(${runId})">Analyze</button>
         </div>
       </div>
       <div class="card-body" id="err-analysis-body">
-        <p class="text-muted" style="font-size:13px">Run the model on the validation images and list the ones it got wrong (false positives, missed boxes, misclassifications). Ground truth = <span style="color:#00e5a0">green</span>, false positive = <span style="color:#f87171">red</span>, misclassified = <span style="color:#fbbf24">orange</span>.</p>
+        <p class="text-muted" style="font-size:13px">Run the model on the validation images and list the ones it got wrong (false positives, missed boxes, misclassifications). Ground truth = <span style="color:#38bdf8">green</span>, false positive = <span style="color:#f87171">red</span>, misclassified = <span style="color:#fbbf24">orange</span>.</p>
       </div>
     </div>`;
 }
@@ -1961,7 +1961,7 @@ async function analyzeErrors(runId) {
   const btn = document.getElementById('err-run-btn');
   const body = document.getElementById('err-analysis-body');
   const conf = parseFloat(document.getElementById('err-conf')?.value || '0.25');
-  btn.disabled = true; btn.textContent = '⏳ Running...';
+  btn.disabled = true; btn.textContent = 'Running...';
   body.innerHTML = '<div style="display:flex;align-items:center;gap:10px;padding:16px"><div style="width:16px;height:16px;border:2px solid var(--accent);border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite"></div><span class="text-muted">Running inference on val images — this can take a minute...</span></div>';
   try {
     const data = await API.get(`/api/training/error-analysis/${runId}?conf=${conf}&iou=0.5&limit=300`);
@@ -1969,7 +1969,7 @@ async function analyzeErrors(runId) {
     _errProjectId = data.project_id;
     _errView = 0;
     if (_errImages.length === 0) {
-      body.innerHTML = `<div class="tag green">✓ No wrong predictions</div><p class="text-muted" style="margin-top:8px">Checked ${data.checked}/${data.total_val} val images at conf=${conf}. All matched ground truth.</p>`;
+      body.innerHTML = `<div class="tag green">No wrong predictions</div><p class="text-muted" style="margin-top:8px">Checked ${data.checked}/${data.total_val} val images at conf=${conf}. All matched ground truth.</p>`;
       return;
     }
     body.innerHTML = `
@@ -1983,19 +1983,19 @@ async function analyzeErrors(runId) {
         <button class="btn btn-secondary btn-sm" onclick="errNav(1)">Next →</button>
       </div>
       <div style="display:flex;height:70vh">
-        <div id="err-thumbs" style="width:132px;flex-shrink:0;overflow-y:auto;border-right:1px solid rgba(255,255,255,0.07);padding:6px;background:#0d0d1a">
+        <div id="err-thumbs" style="width:132px;flex-shrink:0;overflow-y:auto;border-right:1px solid rgba(255,255,255,0.07);padding:6px;background:#11131a">
           ${_errImages.map((im, i) => `
             <div onclick="errShow(${i})" title="${im.filename}" style="cursor:pointer;margin-bottom:6px;border:2px solid transparent;border-radius:6px;overflow:hidden;position:relative" id="err-thumb-${i}">
               <img src="/api/training/dataset-image/${_errProjectId}/val/${encodeURIComponent(im.filename)}" loading="lazy" style="width:100%;display:block">
               <div style="position:absolute;top:3px;right:3px;background:#f87171;color:#000;font-size:10px;font-weight:700;border-radius:3px;padding:1px 5px">${im.n_errors}</div>
             </div>`).join('')}
         </div>
-        <div id="err-stage" style="flex:1;position:relative;overflow:auto;display:flex;align-items:center;justify-content:center;background:#0d0d1a;padding:12px"></div>
-        <div id="err-detail" style="width:200px;flex-shrink:0;overflow-y:auto;border-left:1px solid rgba(255,255,255,0.07);padding:10px;background:#0d0d1a;font-size:12px"></div>
+        <div id="err-stage" style="flex:1;position:relative;overflow:auto;display:flex;align-items:center;justify-content:center;background:#11131a;padding:12px"></div>
+        <div id="err-detail" style="width:200px;flex-shrink:0;overflow-y:auto;border-left:1px solid rgba(255,255,255,0.07);padding:10px;background:#11131a;font-size:12px"></div>
       </div>`;
     errShow(0);
   } catch (e) {
-    body.innerHTML = `<div style="color:var(--error);padding:12px">❌ ${e.message}</div>`;
+    body.innerHTML = `<div style="color:var(--error);padding:12px">${e.message}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = 'Analyze';
   }
@@ -2020,9 +2020,9 @@ function errBoxesSVG(item) {
   // Ground truth — matched=green, MISSED (FN)=red so errors stand out.
   for (const g of item.gt) {
     const missed = g.matched === false;
-    const col = missed ? '#f87171' : '#00e5a0';
+    const col = missed ? '#f87171' : '#38bdf8';
     svg += rect(g.box, col, true);
-    svg += txt(g.box, missed ? `⚠ MISSED ${g.label}` : g.label, col, true);
+    svg += txt(g.box, missed ? `MISSED ${g.label}` : g.label, col, true);
   }
   // Predictions — colored by status, label above the box
   for (const p of item.pred) {
@@ -2057,7 +2057,7 @@ function errShow(i) {
     detail.innerHTML = `
       <div style="font-weight:700;color:var(--text-muted);text-transform:uppercase;font-size:10px;letter-spacing:.05em;margin-bottom:8px">${im.n_errors} error(s)</div>
       ${im.errors.map(e => {
-        const col = e.startsWith('FP') ? '#f87171' : e.startsWith('MISCLASS') ? '#fbbf24' : '#c4b5fd';
+        const col = e.startsWith('FP') ? '#f87171' : e.startsWith('MISCLASS') ? '#fbbf24' : '#7dd3fc';
         return `<div style="padding:4px 8px;margin-bottom:4px;border-radius:5px;background:rgba(255,255,255,0.04);border-left:3px solid ${col};color:#cdd6f4">${e}</div>`;
       }).join('')}`;
   }
@@ -2098,7 +2098,7 @@ function setInferMode(mode) {
 
 async function renderInference(el) {
   if (!State.activeProjectId) {
-    el.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><p>Select a project first</p></div>';
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">INF</div><p>Select a project first</p></div>';
     return;
   }
 
@@ -2117,8 +2117,8 @@ async function renderInference(el) {
 
       <!-- Mode toggle -->
       <div style="display:flex;gap:8px">
-        <button id="infer-mode-yolo"    class="btn btn-primary"   onclick="setInferMode('yolo')"   style="flex:none">🎯 Supervised (YOLO)</button>
-        <button id="infer-mode-anomaly" class="btn btn-secondary" onclick="setInferMode('anomaly')" style="flex:none">🔍 Unsupervised (Anomaly)</button>
+        <button id="infer-mode-yolo"    class="btn btn-primary"   onclick="setInferMode('yolo')"   style="flex:none">Supervised (YOLO)</button>
+        <button id="infer-mode-anomaly" class="btn btn-secondary" onclick="setInferMode('anomaly')" style="flex:none">Unsupervised (Anomaly)</button>
       </div>
 
       <!-- ── YOLO SECTION ── -->
@@ -2156,11 +2156,11 @@ async function renderInference(el) {
               <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:600;margin:0">
                 <input type="checkbox" id="infer-sahi-enabled" onchange="toggleSahiPanel(this.checked)"
                   style="width:14px;height:14px;accent-color:var(--accent)">
-                🔬 SAHI
+                SAHI
               </label>
             </div>
             <button class="btn btn-primary" id="infer-run-btn" onclick="runInference()" ${done.length === 0 ? 'disabled' : ''} style="white-space:nowrap">
-              🔍 Run Inference
+              Run Inference
             </button>
           </div>
           <div id="sahi-panel" style="display:none;padding:12px 18px 14px;border-top:1px solid rgba(255,255,255,0.07)">
@@ -2199,7 +2199,7 @@ async function renderInference(el) {
                 ondragover="event.preventDefault();this.style.borderColor='var(--accent)'"
                 ondragleave="this.style.borderColor='rgba(255,255,255,0.15)'"
                 ondrop="handleInferDrop(event)">
-                <div style="font-size:32px;margin-bottom:8px">🖼</div>
+                <div style="font-size:12px;font-weight:700;color:#38bdf8;font-family:var(--font-mono);margin-bottom:8px">[IMAGE]</div>
                 <div style="color:var(--text-muted);font-size:13px">Click or drag image here</div>
                 <div id="infer-filename" style="margin-top:8px;font-size:12px;color:var(--accent)"></div>
               </div>
@@ -2249,7 +2249,7 @@ async function renderInference(el) {
             </div>
             <button class="btn btn-primary" id="infer-anomaly-btn" onclick="runAnomalyInference()" ${anomDone.length === 0 ? 'disabled' : ''}
               style="white-space:nowrap;background:rgba(245,158,11,0.85)">
-              🔍 Run Anomaly Inference
+              Run Anomaly Inference
             </button>
           </div>
         </div>
@@ -2264,7 +2264,7 @@ async function renderInference(el) {
                 ondragover="event.preventDefault();this.style.borderColor='#f59e0b'"
                 ondragleave="this.style.borderColor='rgba(245,158,11,0.3)'"
                 ondrop="handleAnomalyInferDrop(event)">
-                <div style="font-size:32px;margin-bottom:8px">🖼</div>
+                <div style="font-size:12px;font-weight:700;color:#38bdf8;font-family:var(--font-mono);margin-bottom:8px">[IMAGE]</div>
                 <div style="color:var(--text-muted);font-size:13px">Click or drag image here</div>
                 <div id="infer-anomaly-filename" style="margin-top:8px;font-size:12px;color:#f59e0b"></div>
               </div>
@@ -2327,11 +2327,11 @@ async function onInferUploadModel(input) {
     const sel = document.getElementById('infer-run');
     const opt = document.createElement('option');
     opt.value = `path:${data.model_path}`;
-    opt.textContent = `📤 Uploaded: ${data.filename}`;
+    opt.textContent = `Uploaded: ${data.filename}`;
     sel.insertBefore(opt, sel.firstChild);
     sel.value = opt.value;
     document.getElementById('infer-run-btn').disabled = false;
-    status.textContent = `✓ ${data.filename} (${(data.size / 1024 / 1024).toFixed(1)} MB)`;
+    status.textContent = `${data.filename} (${(data.size / 1024 / 1024).toFixed(1)} MB)`;
     status.style.color = 'var(--accent)';
   } catch (e) {
     status.textContent = `Error: ${e.message}`;
@@ -2350,7 +2350,7 @@ async function runInference() {
 
   const result = document.getElementById('infer-result');
   result.innerHTML = `<div class="text-muted" style="text-align:center">
-    <div style="font-size:28px;margin-bottom:8px">⏳</div>
+    <div style="font-size:12px;font-weight:700;color:#38bdf8;font-family:var(--font-mono);margin-bottom:8px">PROCESSING...</div>
     ${useSahi ? 'Running SAHI sliced inference…' : 'Running inference…'}
   </div>`;
 
@@ -2458,7 +2458,7 @@ async function runAnomalyInference() {
 
   const result = document.getElementById('infer-anomaly-result');
   result.innerHTML = `<div class="text-muted" style="text-align:center">
-    <div style="font-size:28px;margin-bottom:8px">⏳</div>Running anomaly inference…
+    <div style="font-size:12px;font-weight:700;color:#38bdf8;font-family:var(--font-mono);margin-bottom:8px">PROCESSING...</div>Running anomaly inference…
   </div>`;
 
   const isAuto    = document.getElementById('infer-anomaly-thr-auto')?.checked !== false;
@@ -2481,7 +2481,7 @@ async function runAnomalyInference() {
         onclick="openImgModal(this.src)">
       <div style="width:100%;display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;border:1px solid ${verdictColor};background:${verdictBg}">
-          <span style="font-size:16px;font-weight:700;color:${verdictColor}">${isAnomaly ? '⚠ ANOMALY' : '✓ NORMAL'}</span>
+          <span style="font-size:16px;font-weight:700;color:${verdictColor}">${isAnomaly ? 'ANOMALY' : 'NORMAL'}</span>
           <span style="font-size:12px;color:rgba(255,255,255,0.5)">Click image to zoom</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -2518,8 +2518,8 @@ function setTopMode(mode) {
   const anomalyBtn = document.getElementById('mode-anomaly-btn');
   if (yoloBtn) {
     yoloBtn.style.borderColor = mode === 'yolo' ? 'var(--accent)' : 'rgba(255,255,255,0.12)';
-    yoloBtn.style.background  = mode === 'yolo' ? 'rgba(124,111,255,0.18)' : 'rgba(255,255,255,0.04)';
-    yoloBtn.style.color       = mode === 'yolo' ? '#c4b5fd' : 'rgba(255,255,255,0.6)';
+    yoloBtn.style.background  = mode === 'yolo' ? 'rgba(56,189,248,0.18)' : 'rgba(255,255,255,0.04)';
+    yoloBtn.style.color       = mode === 'yolo' ? '#7dd3fc' : 'rgba(255,255,255,0.6)';
   }
   if (anomalyBtn) {
     anomalyBtn.style.borderColor = mode === 'anomaly' ? '#f59e0b' : 'rgba(255,255,255,0.12)';
@@ -2531,10 +2531,10 @@ function setTopMode(mode) {
   const startBtn = document.getElementById('start-btn');
   if (startBtn) {
     if (mode === 'anomaly') {
-      startBtn.innerHTML = '🔍 Start Anomaly Training';
+      startBtn.innerHTML = 'Start Anomaly Training';
       startBtn.setAttribute('onclick', 'startAnomalyTraining()');
     } else {
-      startBtn.innerHTML = '🚀 Start Training';
+      startBtn.innerHTML = 'Start Training';
       startBtn.setAttribute('onclick', 'startTraining()');
     }
   }
@@ -2600,12 +2600,12 @@ async function startAnomalyTraining() {
 async function stopAnomalyTraining(runId) {
   if (!confirm('Stop anomaly training?')) return;
   const btn = document.querySelector(`button[onclick="stopAnomalyTraining(${runId})"]`);
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Stopping...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Stopping...'; }
   try {
     await API.post(`/api/anomaly/stop/${runId}`);
   } catch (e) {
     alert('Failed to stop: ' + e.message);
-    if (btn) { btn.disabled = false; btn.textContent = '⏹ Stop'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Stop'; }
     return;
   }
   setStatus('STOPPING', 'training');
@@ -2680,7 +2680,7 @@ async function exportAnomaly(runId) {
     const r = await API.post(`/api/anomaly/export/${runId}`, {});
     const zip = r.bundle;
     box.innerHTML = `
-      <span class="tag green">✅ Exported (${r.size_mb} MB)</span>
+      <span class="tag green">Exported (${r.size_mb} MB)</span>
       <a class="btn btn-secondary btn-sm" style="margin-left:8px"
          href="/api/export/download?path=${encodeURIComponent(zip)}" download>⬇ Download bundle (.zip)</a>
       <div class="text-muted" style="font-size:11px;margin-top:8px">
@@ -2699,7 +2699,7 @@ async function loadAnomalyResults(runId) {
   let data;
   try { data = await API.get(`/api/anomaly/results/${runId}`); }
   catch (e) {
-    container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><p>${e.message}</p></div>`;
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">WARN</div><p>${e.message}</p></div>`;
     return;
   }
 
@@ -2727,7 +2727,7 @@ async function loadAnomalyResults(runId) {
     </div>
 
     <div class="card section-gap">
-      <div class="card-header"><div class="card-title">📦 Export Model</div></div>
+      <div class="card-header"><div class="card-title">Export Model</div></div>
       <div class="card-body">
         <div class="text-muted" style="font-size:12px;margin-bottom:12px">
           Exports the autoencoder to ONNX and bundles it with the decision threshold.
@@ -2736,13 +2736,13 @@ async function loadAnomalyResults(runId) {
         </div>
         <div id="anomaly-export-${runId}">
           ${data.exported
-            ? `<span class="tag green">✅ Exported</span>
+            ? `<span class="tag green">Exported</span>
                <a class="btn btn-secondary btn-sm" style="margin-left:8px"
                   href="/api/export/download?path=${encodeURIComponent((data.onnx_path||'').replace(/\.onnx$/,'_bundle.zip'))}"
                   download>⬇ Download bundle (.zip)</a>
                <button class="btn btn-secondary btn-sm" style="margin-left:6px"
                        onclick="exportAnomaly(${runId})">↻ Re-export</button>`
-            : `<button class="btn btn-primary" onclick="exportAnomaly(${runId})">📦 Export to ONNX</button>`}
+            : `<button class="btn btn-primary" onclick="exportAnomaly(${runId})">Export to ONNX</button>`}
         </div>
       </div>
     </div>
@@ -2752,14 +2752,14 @@ async function loadAnomalyResults(runId) {
       <div class="card-body" style="columns:2 400px;column-gap:16px">
         ${data.available_charts.map(f => `
           <div style="break-inside:avoid;background:var(--card-bg);border:1px solid rgba(255,255,255,0.07);border-radius:12px;overflow:hidden;margin-bottom:16px">
-            <div style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.06)"><span style="font-size:13px;font-weight:600">📈 Training Loss Curve</span></div>
+            <div style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.06)"><span style="font-size:13px;font-weight:600">Training Loss Curve</span></div>
             <div style="padding:10px;text-align:center">
               <img src="/api/anomaly/image/${runId}/${f}" style="max-width:100%;border-radius:6px;cursor:zoom-in" onclick="openImgModal(this.src)" loading="lazy">
             </div>
           </div>`).join('')}
         ${data.sample_heatmaps.map(f => `
           <div style="break-inside:avoid;background:var(--card-bg);border:1px solid rgba(255,255,255,0.07);border-radius:12px;overflow:hidden;margin-bottom:16px">
-            <div style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.06)"><span style="font-size:13px;font-weight:600">🔥 Sample Heatmap</span></div>
+            <div style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.06)"><span style="font-size:13px;font-weight:600">Sample Heatmap</span></div>
             <div style="padding:10px;text-align:center">
               <img src="/api/anomaly/image/${runId}/${f}" style="max-width:100%;border-radius:6px;cursor:zoom-in" onclick="openImgModal(this.src)" loading="lazy">
             </div>
@@ -2780,7 +2780,7 @@ async function loadAnomalyResults(runId) {
               ondragover="event.preventDefault();this.style.borderColor='var(--accent)'"
               ondragleave="this.style.borderColor='rgba(255,255,255,0.15)'"
               ondrop="handleAnomalyDrop(event,${runId})">
-              <div style="font-size:28px;margin-bottom:8px">🖼</div>
+              <div style="font-size:12px;font-weight:700;color:#38bdf8;font-family:var(--font-mono);margin-bottom:8px">[IMAGE]</div>
               <div style="color:var(--text-muted);font-size:13px">Drop or click to upload test image</div>
               <div id="anomaly-fname-${runId}" style="margin-top:6px;font-size:12px;color:var(--accent)"></div>
             </div>
@@ -2812,7 +2812,7 @@ async function loadAnomalyResults(runId) {
           </div>
           <button class="btn btn-primary" onclick="evaluateAnomaly(${runId})"
             style="background:rgba(56,189,248,0.8);white-space:nowrap">
-            📊 Run Evaluation
+            Run Evaluation
           </button>
         </div>
         <div id="eval-result-${runId}" style="margin-top:16px"></div>
@@ -2833,7 +2833,7 @@ async function runAnomalyPredict(runId, file) {
   const fnameEl = document.getElementById(`anomaly-fname-${runId}`);
   if (fnameEl) fnameEl.textContent = file.name;
   const result = document.getElementById(`anomaly-result-${runId}`);
-  if (result) result.innerHTML = '<div class="text-muted" style="text-align:center">⏳ Running inference...</div>';
+  if (result) result.innerHTML = '<div class="text-muted" style="text-align:center">Running inference...</div>';
 
   const form = new FormData();
   form.append('file', file);
@@ -2858,7 +2858,7 @@ async function runAnomalyPredict(runId, file) {
 async function evaluateAnomaly(runId) {
   const resultEl = document.getElementById(`eval-result-${runId}`);
   if (!resultEl) return;
-  resultEl.innerHTML = '<div class="text-muted" style="text-align:center">⏳ Running batch evaluation — this may take a few minutes…</div>';
+  resultEl.innerHTML = '<div class="text-muted" style="text-align:center">Running batch evaluation — this may take a few minutes…</div>';
 
   const thrInput = document.getElementById(`eval-thr-${runId}`);
   const thrVal   = thrInput?.value ? parseFloat(thrInput.value) : null;

@@ -22,7 +22,7 @@ function syncExportImgsz(userEdited) {
     note.textContent = `Matches training size (${trained}).`;
   } else {
     note.style.color = 'var(--error)';
-    note.textContent = `⚠ This run was trained at ${trained}. Exporting at ${cur} bakes in ` +
+    note.textContent = `This run was trained at ${trained}. Exporting at ${cur} bakes in ` +
                        `the wrong input size — the model will likely detect nothing.`;
   }
 }
@@ -74,37 +74,37 @@ async function renderExport(el) {
       <div class="card-body">
         <div class="export-options">
           <div class="export-card" onclick="doExport('pt')">
-            <div class="export-icon">🔥</div>
+            <div class="export-icon">PT</div>
             <div class="export-name">PyTorch (.pt)</div>
             <div class="export-desc">Native weights for inference</div>
           </div>
           <div class="export-card" onclick="doExport('onnx')">
-            <div class="export-icon">🧠</div>
+            <div class="export-icon">ONNX</div>
             <div class="export-name">ONNX</div>
             <div class="export-desc">Cross-platform deployment</div>
           </div>
           <div class="export-card" onclick="doExport('torchscript')">
-            <div class="export-icon">📜</div>
+            <div class="export-icon">TS</div>
             <div class="export-name">TorchScript</div>
             <div class="export-desc">Optimized PyTorch</div>
           </div>
           <div class="export-card" onclick="doExport('tflite')">
-            <div class="export-icon">📱</div>
+            <div class="export-icon">TFLITE</div>
             <div class="export-name">TFLite</div>
             <div class="export-desc">Mobile & embedded</div>
           </div>
           <div class="export-card" onclick="doExport('coreml')">
-            <div class="export-icon">🍎</div>
+            <div class="export-icon">COREML</div>
             <div class="export-name">CoreML</div>
             <div class="export-desc">Apple iOS / macOS</div>
           </div>
           <div class="export-card" onclick="doExport('engine')">
-            <div class="export-icon">⚡</div>
+            <div class="export-icon">TRT</div>
             <div class="export-name">TensorRT</div>
             <div class="export-desc">Max NVIDIA GPU speed</div>
           </div>
           <div class="export-card" onclick="doExport('openvino')" style="position:relative">
-            <div class="export-icon">🔷</div>
+            <div class="export-icon">OV</div>
             <div class="export-name">OpenVINO</div>
             <div class="export-desc">Fastest on Intel CPU</div>
             <div style="margin-top:8px;display:flex;align-items:center;gap:6px;justify-content:center" onclick="event.stopPropagation()">
@@ -114,7 +114,7 @@ async function renderExport(el) {
             </div>
           </div>
           <div class="export-card" onclick="doExport('hef')" style="position:relative">
-            <div class="export-icon">🟢</div>
+            <div class="export-icon">HEF</div>
             <div class="export-name">Hailo HEF</div>
             <div class="export-desc">Hailo-8/8L (Raspberry Pi)</div>
             <div style="margin-top:8px;display:flex;align-items:center;gap:6px;justify-content:center" onclick="event.stopPropagation()">
@@ -157,7 +157,7 @@ async function doExport(format) {
       custom_name: (document.getElementById('export-custom-name')?.value || '').trim(),
     });
     result.innerHTML = `
-      <div class="tag green mb-12">✓ Export complete</div>
+      <div class="tag green mb-12">Export complete</div>
       <div class="card" style="margin-top:12px">
         <div class="card-body">
           <div class="flex-between">
@@ -170,7 +170,7 @@ async function doExport(format) {
         </div>
       </div>`;
   } catch(e) {
-    result.innerHTML = `<div style="color:var(--error);padding:12px;background:rgba(239,68,68,0.08);border-radius:8px;border:1px solid rgba(239,68,68,0.2)">❌ Export failed: ${e.message}</div>`;
+    result.innerHTML = `<div style="color:var(--error);padding:12px;background:rgba(239,68,68,0.08);border-radius:8px;border:1px solid rgba(239,68,68,0.2)">Export failed: ${e.message}</div>`;
   } finally {
     document.querySelectorAll('.export-card').forEach(c => {
       c.style.pointerEvents = ''; c.style.opacity = '';

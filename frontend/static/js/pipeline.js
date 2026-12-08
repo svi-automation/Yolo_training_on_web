@@ -28,7 +28,7 @@ function renderPipeline(project) {
     const isDone   = step.id < activeStep;
     const isActive = step.id === activeStep;
     const cls = isDone ? 'done' : isActive ? 'active' : '';
-    const num = isDone ? '✓' : step.id;
+    const num = isDone ? '' : step.id;
 
     // Desc with real data
     let desc = step.desc;
