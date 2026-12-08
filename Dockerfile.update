@@ -1,0 +1,3 @@
+FROM pacharatao/visionforge:latest
+COPY backend/ /app/backend/
+COPY frontend/ /app/frontend/
