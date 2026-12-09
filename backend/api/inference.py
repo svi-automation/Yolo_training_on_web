@@ -242,7 +242,12 @@ def _predict_blocking(model_path: str, img_bytes: bytes, conf: float,
 
     dev = _resolve_device(model_path, device)
     predict_kwargs = dict(conf=conf, verbose=False, device=dev)
-    logger.info(f"Predict device resolved: {device} -> {dev}")
+    trained_imgsz = _infer_model_imgsz(model)
+    if trained_imgsz:
+        predict_kwargs["imgsz"] = trained_imgsz
+    if getattr(model, "task", None) == "segment":
+        predict_kwargs["retina_masks"] = True
+    logger.info(f"Predict device resolved: {device} -> {dev}, imgsz={predict_kwargs.get('imgsz', 'default')}")
 
     with _preserve_cuda_env():
         results = model.predict(img_bgr, **predict_kwargs)

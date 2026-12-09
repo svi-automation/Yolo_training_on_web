@@ -642,7 +642,7 @@ function _thumbsHTML(images) {
       ${img.annotated ? '<div class="thumb-badge" style="position:absolute;bottom:4px;right:4px">OK</div>' : ''}
       <div class="thumb-select-overlay" id="sel-${img.id}"
            style="display:none;position:absolute;inset:0;background:rgba(56,189,248,0.35);border:2px solid var(--accent);pointer-events:none">
-        <div style="position:absolute;top:4px;left:4px;background:var(--accent);color:#000;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">OK</div>
+        <div style="position:absolute;top:4px;left:4px;background:var(--accent);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700">OK</div>
       </div>
       <button onclick="event.stopPropagation();deleteImage(${img.id})" title="Delete image" class="img-del-btn"
               style="position:absolute;top:4px;right:4px;background:rgba(220,38,38,0.9);border:none;color:#fff;border-radius:4px;width:22px;height:22px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;z-index:10">&times;</button>
@@ -674,7 +674,7 @@ function _stagingThumbsHTML(files, projectId) {
           <img src="/api/images/staging/file/${projectId}/${enc}${bust}"
                style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none">
           <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,0.65);font-size:9px;color:#fff;padding:2px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none">${f.filename}</div>
-          <div class="stg-sel-check" style="display:none;position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#000;font-size:10px;font-weight:700;align-items:center;justify-content:center;pointer-events:none">OK</div>
+          <div class="stg-sel-check" style="display:none;position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#fff;font-size:9px;font-weight:700;align-items:center;justify-content:center;pointer-events:none">OK</div>
           <button onclick="event.stopPropagation();openStagingEditor('${esc}')" title="Edit / retouch"
                   class="stg-del-btn"
                   style="position:absolute;top:3px;right:49px;background:rgba(90,90,220,0.9);border:none;color:#fff;border-radius:4px;width:20px;height:20px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s;z-index:10">E</button>
@@ -1052,9 +1052,9 @@ async function renderImages(el) {
 
     <!-- ── FLOATING SELECTION BAR ── -->
     <div id="img-select-bar" style="display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:500;
-         background:#1e1e2e;border:1px solid rgba(56,189,248,0.4);border-radius:10px;padding:10px 16px;
-         box-shadow:0 12px 36px rgba(0,0,0,0.55);display:flex;align-items:center;gap:12px">
-      <span style="color:var(--accent);font-weight:700;font-family:'Space Mono',monospace">
+         background:#16213e;border:1px solid #1f4068;border-radius:8px;padding:10px 16px;
+         box-shadow:0 12px 36px rgba(0,0,0,0.6);align-items:center;gap:12px">
+      <span style="color:#38bdf8;font-weight:700;font-family:var(--font-mono)">
         <span id="img-select-count">0</span> selected
       </span>
       <button class="btn btn-secondary btn-sm" onclick="clearImageSelection()">Clear</button>
