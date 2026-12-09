@@ -1205,10 +1205,10 @@ const OcrAnnotator = (() => {
     if (!el) return;
     el.innerHTML = _images.map((img, i) => `
       <div class="ocr-thumb" onclick="OcrAnnotator._goToImage(${i})" title="${img.filename}"
-           style="position:relative;height:68px;margin:4px;border-radius:4px;overflow:hidden;cursor:pointer;
+           style="position:relative;flex-shrink:0;height:68px;margin:4px;border-radius:4px;overflow:hidden;cursor:pointer;
                   background:#1a1a2e;outline:${i === _imgIdx ? `2px solid ${ACCENT}` : 'none'};outline-offset:-2px">
-        <img src="/api/images/file/${img.id}?t=${img.mtime || 0}" loading="lazy"
-             style="width:100%;height:100%;object-fit:cover;opacity:0.8;display:block">
+        <img src="/api/images/thumb/${img.id}?t=${img.mtime || 0}" loading="lazy" decoding="async"
+             style="width:100%;height:100%;object-fit:cover;opacity:0.85;display:block">
         <div style="position:absolute;bottom:0;left:0;right:0;padding:2px 4px;background:rgba(0,0,0,0.65);
                     font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ccc">
           ${img.filename}
