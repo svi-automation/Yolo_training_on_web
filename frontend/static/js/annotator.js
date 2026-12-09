@@ -31,8 +31,35 @@ const Annotator = (() => {
   let _clipboard = [];       // copied shape snapshots {label, shape_type, points}
   let _clipboardSrc = null;  // {imageId, w, h} the copy came from — drives paste scaling
   let _filterLabel = '';
+  let _splitFileSet = new Set(); // filenames already converted into train/val/test split
+  let _splitIdSet = new Set();   // image IDs already converted into train/val/test split
   let _nameQuery = '';      // filename search (case-insensitive substring)
   let _nameTimer = null;
+
+  function _isInSplit(img) {
+    return (img.id != null && _splitIdSet.has(img.id)) || _splitFileSet.has(img.filename);
+  }
+
+  function _isUnannotated(img) {
+    if (img.annotated) return false;
+    const labels = (_labelMap[img.id] || []).filter(l => l && l !== '__ignore__');
+    return labels.length === 0;
+  }
+
+  function _populateFilterSelect() {
+    const fsel = document.getElementById('ann-filter-select');
+    if (!fsel) return;
+    const allAnnotatedLabels = [...new Set(Object.values(_labelMap).flat())]
+      .filter(l => l && l !== '__ignore__').sort();
+    const unsplitCount = _allImages.filter(img => !_isInSplit(img)).length;
+    const unannCount = _allImages.filter(_isUnannotated).length;
+    fsel.innerHTML =
+      '<option value="">-- All images --</option>' +
+      `<option value="__unsplit__">Not in Split (new) (${unsplitCount})</option>` +
+      `<option value="__unannotated__">Unannotated only (${unannCount})</option>` +
+      allAnnotatedLabels.map(l => `<option value="${l}">${l}</option>`).join('');
+    fsel.value = _filterLabel;
+  }
 
   const COLORS = ['#38bdf8','#FF6B6B','#4ECDC4','#FFE66D','#A8E6CF','#FF8B94','#B5D8EB','#D4A5A5','#F7D794','#C3ACE8'];
   const labelColor = l => {
@@ -1132,9 +1159,22 @@ const Annotator = (() => {
       return;
     }
 
-    // Load label map for filter
-    try { _labelMap = await API.get(`/api/annotations/label-map/${projectId}`); }
-    catch { _labelMap = {}; }
+    // Load label map & split membership for filters
+    _splitFileSet = new Set();
+    _splitIdSet = new Set();
+    const [lmap, splitInfo] = await Promise.all([
+      API.get(`/api/annotations/label-map/${projectId}`).catch(() => ({})),
+      API.get(`/api/annotations/split-info/${projectId}`).catch(() => null),
+    ]);
+    _labelMap = lmap || {};
+    if (splitInfo) {
+      for (const sp of ['train', 'val', 'test']) {
+        for (const item of (splitInfo[sp] || [])) {
+          if (item.filename) _splitFileSet.add(item.filename);
+          if (item.id != null) _splitIdSet.add(item.id);
+        }
+      }
+    }
 
     const overlay = document.getElementById('annotator-overlay');
     overlay.classList.remove('hidden');
@@ -1145,16 +1185,10 @@ const Annotator = (() => {
     sel.value = _selectedLabel;
     sel.onchange = () => { _selectedLabel = sel.value; };
 
-    // Filter select — populate with all distinct labels that appear in annotations
-    const allAnnotatedLabels = [...new Set(Object.values(_labelMap).flat())].sort();
-    const fsel = document.getElementById('ann-filter-select');
-    if (fsel) {
-      fsel.innerHTML = '<option value="">— All images —</option>' +
-        allAnnotatedLabels.map(l => `<option value="${l}">${l}</option>`).join('');
-      fsel.value = _filterLabel;
-      const countEl = document.getElementById('ann-filter-count');
-      if (countEl) countEl.textContent = '';
-    }
+    // Filter select — All / Not in Split / Unannotated / distinct labels
+    _populateFilterSelect();
+    const countEl = document.getElementById('ann-filter-count');
+    if (countEl) countEl.textContent = '';
 
     // Canvas
     _canvas = document.getElementById('ann-canvas');
@@ -1210,19 +1244,13 @@ const Annotator = (() => {
     try {
       await API.post(`/api/annotations/save/${rec.id}`, payload);
       _dirty = false;
-      // Update label map for this image so filter stays accurate
+      // Update label map & annotated state so filters stay accurate
       const curId = _images[_imgIdx].id;
       _labelMap[curId] = [...new Set(_shapes.map(s => s.label))];
-      // Refresh filter dropdown options
-      const allAnnotatedLabels = [...new Set(Object.values(_labelMap).flat())].sort();
-      const fsel = document.getElementById('ann-filter-select');
-      if (fsel) {
-        const prev = fsel.value;
-        fsel.innerHTML = '<option value="">— All images —</option>' +
-          allAnnotatedLabels.map(l => `<option value="${l}">${l}</option>`).join('');
-        fsel.value = prev;
-      }
       _images[_imgIdx].annotated = _shapes.length > 0;
+      const allRec = _allImages.find(i => i.id === curId);
+      if (allRec) allRec.annotated = _shapes.length > 0;
+      _populateFilterSelect();
       _buildThumbList();
       document.querySelectorAll('.ann-thumb')[_imgIdx]?.style.setProperty('outline', '2px solid #38bdf8');
 
@@ -1490,6 +1518,7 @@ const Annotator = (() => {
       // Refresh in place: keep the current filter and position, just reflect new labels.
       try { _allImages = await API.get(`/api/images/${_projectId}`); } catch (e) {}
       try { _labelMap = await API.get(`/api/annotations/label-map/${_projectId}`); } catch (e) {}
+      _populateFilterSelect();
       _images = _filtered();
       if (_imgIdx >= _images.length) _imgIdx = Math.max(0, _images.length - 1);
       _buildThumbList();
@@ -1683,12 +1712,16 @@ const Annotator = (() => {
     if (_ctxImgPos) pasteAt(_ctxImgPos[0], _ctxImgPos[1]);
   }
 
-  /** Images passing both the label filter and the filename search. */
+  /** Images passing both the status/label filter and the filename search. */
   function _filtered() {
     const q = _nameQuery.toLowerCase();
-    return _allImages.filter(img =>
-      (!_filterLabel || (_labelMap[img.id] || []).includes(_filterLabel)) &&
-      (!q || img.filename.toLowerCase().includes(q)));
+    return _allImages.filter(img => {
+      if (q && !img.filename.toLowerCase().includes(q)) return false;
+      if (!_filterLabel) return true;
+      if (_filterLabel === '__unsplit__') return !_isInSplit(img);
+      if (_filterLabel === '__unannotated__') return _isUnannotated(img);
+      return (_labelMap[img.id] || []).includes(_filterLabel);
+    });
   }
 
   async function applyFilter(label) {

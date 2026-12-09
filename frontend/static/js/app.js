@@ -692,6 +692,12 @@ function _stagingThumbsHTML(files, projectId) {
 
 let _allProjectImages = [];
 let _imageLabelMap = {};   // {image_id: [label, ...]}
+let _imageSplitFileSet = new Set();
+let _imageSplitIdSet = new Set();
+
+function _imgIsInSplit(img) {
+  return (img.id != null && _imageSplitIdSet.has(img.id)) || _imageSplitFileSet.has(img.filename);
+}
 
 async function renderImages(el) {
   if (!State.activeProjectId) {
@@ -700,13 +706,25 @@ async function renderImages(el) {
   }
   _selectedImageIds = new Set();
 
-  const [images, stagingData, labelMap] = await Promise.all([
+  const [images, stagingData, labelMap, splitInfo] = await Promise.all([
     API.get(`/api/images/${State.activeProjectId}`),
     API.get(`/api/images/staging/list/${State.activeProjectId}`).catch(() => ({ files: [], count: 0 })),
     API.get(`/api/annotations/label-map/${State.activeProjectId}`).catch(() => ({})),
+    API.get(`/api/annotations/split-info/${State.activeProjectId}`).catch(() => null),
   ]);
   _allProjectImages = images;
   _imageLabelMap = labelMap;
+  _imageSplitFileSet = new Set();
+  _imageSplitIdSet = new Set();
+  if (splitInfo) {
+    for (const sp of ['train', 'val', 'test']) {
+      for (const item of (splitInfo[sp] || [])) {
+        if (item.filename) _imageSplitFileSet.add(item.filename);
+        if (item.id != null) _imageSplitIdSet.add(item.id);
+      }
+    }
+  }
+  const unsplitCount = images.filter(img => !_imgIsInSplit(img)).length;
   _allImageIds = images.map(i => i.id);
   const staged = stagingData.files || [];
   const pid = State.activeProjectId;
@@ -1002,7 +1020,8 @@ async function renderImages(el) {
             <select id="img-class-filter" onchange="_applyImageFilters()"
                     style="background:#1a1a2e;border:1px solid rgba(255,165,0,0.4);color:#fbbf24;
                            padding:4px 8px;border-radius:4px;font-size:12px">
-              <option value="">— All —</option>
+              <option value="">-- All --</option>
+              <option value="__unsplit__">Not in Split (new) (${unsplitCount})</option>
               <option value="__none__">No label (unannotated)</option>
               ${usedLabels.map(l => `<option value="${l}">${l}</option>`).join('')}
             </select>
@@ -1070,8 +1089,10 @@ function _applyImageFilters() {
 
   let filtered = _allProjectImages;
 
-  // class filter
-  if (label === '__none__') {
+  // class / split filter
+  if (label === '__unsplit__') {
+    filtered = filtered.filter(img => !_imgIsInSplit(img));
+  } else if (label === '__none__') {
     filtered = filtered.filter(img => {
       const labels = (_imageLabelMap[img.id] || []).filter(l => l && l !== '__ignore__');
       return labels.length === 0;

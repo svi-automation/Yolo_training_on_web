@@ -778,6 +778,40 @@ def _simplify_mask_polygon(poly_xy, img_w: int, img_h: int,
     return rounded
 
 
+def _infer_model_imgsz(model) -> int | None:
+    """Read the training imgsz baked into a YOLO .pt checkpoint (e.g. 1280).
+
+    Ultralytics defaults predict() to imgsz=640 even when a model was trained at
+    1280, which shrinks high-res inspection images and loses small defects.
+    Returning None lets Ultralytics use its normal default when not embedded.
+    """
+    candidates = []
+    ckpt = getattr(model, "ckpt", None)
+    if isinstance(ckpt, dict):
+        ta = ckpt.get("train_args")
+        if isinstance(ta, dict) and ta.get("imgsz") is not None:
+            candidates.append(ta.get("imgsz"))
+    inner = getattr(model, "model", None)
+    inner_args = getattr(inner, "args", None)
+    if isinstance(inner_args, dict) and inner_args.get("imgsz") is not None:
+        candidates.append(inner_args.get("imgsz"))
+    overrides = getattr(model, "overrides", None)
+    if isinstance(overrides, dict) and overrides.get("imgsz") is not None:
+        candidates.append(overrides.get("imgsz"))
+
+    for val in candidates:
+        try:
+            if isinstance(val, (list, tuple)) and val:
+                sz = int(max(val))
+            else:
+                sz = int(val)
+            if 32 <= sz <= 4096:
+                return sz
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
 def _predict_shapes_blocking(model_path: str, img_bytes: bytes, conf: float,
                              class_conf: dict | None = None,
                              dedup: bool = True,
@@ -808,6 +842,9 @@ def _predict_shapes_blocking(model_path: str, img_bytes: bytes, conf: float,
     # here would otherwise leave CUDA_VISIBLE_DEVICES="" and break later GPU inference.
     dev = _resolve_device(model_path, "auto")
     predict_kwargs = dict(conf=base_conf, verbose=False, device=dev)
+    trained_imgsz = _infer_model_imgsz(model)
+    if trained_imgsz:
+        predict_kwargs["imgsz"] = trained_imgsz
     if getattr(model, "task", None) == "segment" and mode != "rectangle":
         predict_kwargs["retina_masks"] = True
     # On a classic model, letting NMS suppress across classes is the cheap half of the job
