@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlmodel import select
@@ -822,3 +822,211 @@ async def anomaly_websocket(websocket: WebSocket, run_id: int):
         logger.error(f"Anomaly WS error: {e}")
     finally:
         await websocket.close()
+
+
+# ── Pi-Sight Anomaly Reference (.npz) ─────────────────────────────────────────
+
+class RefBuildRequest(BaseModel):
+    project_id: int
+    backbone: str = "efficientnet_b0"
+    source: str = "all"                 # "all" | "train_split"
+    filename: str = "anomaly_reference.npz"
+    threshold: Optional[float] = None
+    crop_enabled: bool = False
+    crop_x: int = 0
+    crop_y: int = 0
+    crop_w: int = 0
+    crop_h: int = 0
+
+
+class RefThresholdRequest(BaseModel):
+    project_id: int
+    filename: str
+    threshold: float
+
+
+def _ref_dir(project_id: int, create: bool = False) -> str:
+    base = resolve_dir(settings.models_dir, project_id, create=create)
+    d = os.path.join(base, "anomaly_refs")
+    if create:
+        os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _collect_dir_images(folder: str) -> list[str]:
+    if not os.path.isdir(folder):
+        return []
+    out = []
+    for fn in sorted(os.listdir(folder)):
+        if os.path.splitext(fn)[1].lower() in _IMG_EXTS:
+            out.append(os.path.join(folder, fn))
+    return out
+
+
+@router.get("/ref/list/{project_id}")
+async def list_anomaly_refs(project_id: int, user: User = Depends(current_user)):
+    """List Pi-Sight compatible .npz anomaly reference files for a project."""
+    from services.anomaly_reference import read_ref_info
+    d = _ref_dir(project_id, create=False)
+    if not os.path.isdir(d):
+        return []
+    items = []
+    for fn in sorted(os.listdir(d)):
+        if fn.lower().endswith(".npz"):
+            p = os.path.join(d, fn)
+            if os.path.isfile(p):
+                items.append(read_ref_info(p))
+    items.sort(key=lambda x: x.get("updated_at") or "", reverse=True)
+    return items
+
+
+@router.post("/ref/build")
+async def build_anomaly_ref(
+    req: RefBuildRequest,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """Build a Pi-Sight compatible .npz anomaly reference from project good images."""
+    from core.database import ImageRecord
+    from services.anomaly_reference import build_reference_blocking, sanitize_npz_name
+
+    project = await session.get(Project, req.project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    dataset_dir = resolve_dir(settings.datasets_dir, req.project_id)
+    train_good_dir = os.path.join(dataset_dir, "anomaly", "train", "good")
+    test_good_dir = os.path.join(dataset_dir, "anomaly", "test", "good")
+    test_bad_dir = os.path.join(dataset_dir, "anomaly", "test", "bad")
+
+    image_paths: list[str] = []
+    if req.source == "train_split":
+        image_paths = _collect_dir_images(train_good_dir)
+        if len(image_paths) < 2:
+            raise HTTPException(
+                status_code=400,
+                detail="No Unsupervised Split train/good images found (need >= 2). "
+                       "Run Split first or switch Source to 'All project images'.",
+            )
+    else:
+        res = await session.execute(
+            select(ImageRecord).where(ImageRecord.project_id == req.project_id)
+        )
+        image_paths = [r.filepath for r in res.scalars().all() if r.filepath and os.path.isfile(r.filepath)]
+        if len(image_paths) < 2:
+            raise HTTPException(status_code=400, detail="Need at least 2 images in this project.")
+
+    test_items: list[tuple[str, str]] = []
+    for p in _collect_dir_images(test_good_dir):
+        test_items.append(("test/good", p))
+    for p in _collect_dir_images(test_bad_dir):
+        test_items.append(("test/bad", p))
+
+    crop = (
+        {"x": req.crop_x, "y": req.crop_y, "w": req.crop_w, "h": req.crop_h}
+        if req.crop_enabled and req.crop_w > 0 and req.crop_h > 0
+        else None
+    )
+
+    safe_name = sanitize_npz_name(req.filename)
+    out_path = os.path.join(_ref_dir(req.project_id, create=True), safe_name)
+
+    loop = asyncio.get_running_loop()
+    try:
+        info = await loop.run_in_executor(
+            None,
+            build_reference_blocking,
+            image_paths,
+            out_path,
+            req.backbone,
+            req.threshold,
+            crop,
+            test_items,
+            req.source,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        logger.exception("Failed building Pi-Sight .npz reference")
+        raise HTTPException(status_code=500, detail=f"Build failed: {exc}")
+    return info
+
+
+@router.post("/ref/threshold")
+async def set_anomaly_ref_threshold(
+    req: RefThresholdRequest,
+    user: User = Depends(current_user),
+):
+    """Update the threshold recorded inside an existing .npz without refitting."""
+    from services.anomaly_reference import sanitize_npz_name, update_ref_threshold
+    safe_name = sanitize_npz_name(req.filename)
+    path = os.path.join(_ref_dir(req.project_id, create=False), safe_name)
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="Reference .npz not found")
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(None, update_ref_threshold, path, req.threshold)
+
+
+@router.post("/ref/predict")
+async def predict_anomaly_ref(
+    project_id: int = Form(...),
+    filename: str = Form(...),
+    threshold: Optional[float] = Form(None),
+    use_saved_crop: bool = Form(True),
+    files: list[UploadFile] = File(...),
+    user: User = Depends(current_user),
+):
+    """Score one or more uploaded images against a project's Pi-Sight .npz reference."""
+    from services.anomaly_reference import sanitize_npz_name, score_images_blocking
+    safe_name = sanitize_npz_name(filename)
+    path = os.path.join(_ref_dir(project_id, create=False), safe_name)
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="Reference .npz not found")
+
+    payloads = []
+    for f in files:
+        raw = await f.read()
+        payloads.append((os.path.basename(f.filename or "image.png"), raw))
+
+    loop = asyncio.get_running_loop()
+    try:
+        return await loop.run_in_executor(
+            None, score_images_blocking, path, payloads, threshold, use_saved_crop
+        )
+    except Exception as exc:
+        logger.exception("Pi-Sight .npz scoring failed")
+        raise HTTPException(status_code=500, detail=f"Scoring failed: {exc}")
+
+
+@router.get("/ref/download/{project_id}/{filename}")
+async def download_anomaly_ref(
+    project_id: int,
+    filename: str,
+    user: User = Depends(current_user),
+):
+    """Download a Pi-Sight compatible .npz file."""
+    from services.anomaly_reference import sanitize_npz_name
+    safe_name = sanitize_npz_name(filename)
+    path = os.path.join(_ref_dir(project_id, create=False), safe_name)
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="Reference .npz not found")
+    return FileResponse(path, media_type="application/octet-stream", filename=safe_name)
+
+
+@router.delete("/ref/{project_id}/{filename}")
+async def delete_anomaly_ref(
+    project_id: int,
+    filename: str,
+    user: User = Depends(current_user),
+):
+    """Delete a saved .npz reference file and its sidecar metadata."""
+    from services.anomaly_reference import sanitize_npz_name, meta_path_for
+    safe_name = sanitize_npz_name(filename)
+    path = os.path.join(_ref_dir(project_id, create=False), safe_name)
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="Reference .npz not found")
+    os.remove(path)
+    mp = meta_path_for(path)
+    if os.path.isfile(mp):
+        os.remove(mp)
+    return {"deleted": safe_name}

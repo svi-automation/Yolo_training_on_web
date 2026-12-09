@@ -1227,6 +1227,9 @@ const Annotator = (() => {
   async function close() {
     if (_dirty) await save();
     document.getElementById('annotator-overlay').classList.add('hidden');
+    const thumbList = document.getElementById('ann-img-list');
+    if (thumbList) thumbList.innerHTML = '';
+    if (_img) _img.src = '';
     document.removeEventListener('keydown', _onKeyDown);
     document.removeEventListener('keyup', _onKeyUp);
     window.removeEventListener('resize', _resizeCanvas);

@@ -275,16 +275,23 @@ async function renderDashboard(el) {
   _renderAnnotProgress(projects);   // from the projects already fetched (annotation changes slowly)
 
   // Poll: GPU + jobs + system every 2s, training summary every 4th tick (~8s). Self-stops off-page.
+  let _dashInFlight = false;
   const tick = async (n) => {
     if (State.currentPage !== 'dashboard') {
       if (_dashPoller) { clearInterval(_dashPoller); _dashPoller = null; }
       return;
     }
-    try { _paintGpu(await API.get('/api/training/gpu-stats')); } catch (e) { /* ignore */ }
-    try { _paintJobsMini(await API.get('/api/jobs/')); } catch (e) { /* ignore */ }
-    try { _paintSystem(await API.get('/api/training/system-stats')); } catch (e) { /* ignore */ }
-    if (n % 4 === 0) {
-      try { _paintTrainStatus(await API.get('/api/training/dashboard-summary')); } catch (e) { /* ignore */ }
+    if (document.hidden || _dashInFlight) return;
+    _dashInFlight = true;
+    try {
+      try { _paintGpu(await API.get('/api/training/gpu-stats')); } catch (e) { /* ignore */ }
+      try { _paintJobsMini(await API.get('/api/jobs/')); } catch (e) { /* ignore */ }
+      try { _paintSystem(await API.get('/api/training/system-stats')); } catch (e) { /* ignore */ }
+      if (n % 4 === 0) {
+        try { _paintTrainStatus(await API.get('/api/training/dashboard-summary')); } catch (e) { /* ignore */ }
+      }
+    } finally {
+      _dashInFlight = false;
     }
   };
   let _n = 0;

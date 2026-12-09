@@ -314,7 +314,10 @@ function applyIdentity() {
 
 function startJobsPoller() {
   if (_jobsPoller) clearInterval(_jobsPoller);
+  let _jobsInFlight = false;
   const tick = async () => {
+    if (document.hidden || _jobsInFlight) return;
+    _jobsInFlight = true;
     try {
       const j = await API.get('/api/jobs/');
       window._jobs = j;
@@ -329,6 +332,7 @@ function startJobsPoller() {
       // Repaint the queue page only when it changed; always tick the elapsed timers.
       if (State.currentPage === 'jobs') { _paintJobs(j); _tickJobTimers(); }
     } catch (e) { /* 401 is handled centrally by API.get */ }
+    finally { _jobsInFlight = false; }
   };
   tick();
   _jobsPoller = setInterval(tick, 3000);

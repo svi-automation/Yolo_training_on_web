@@ -502,6 +502,120 @@ async function renderTrain(el) {
 
           <!-- Anomaly config section -->
           <div id="anomaly-cfg-section" style="${pipelineMode==='yolo'?'display:none':''}">
+            <!-- Sub-mode toggle: Pi-Sight .npz vs Patch AutoEncoder .onnx -->
+            <div style="display:flex;gap:6px;margin-bottom:14px">
+              <button type="button" id="anom-sub-ref-btn" onclick="setAnomalySubMode('ref')"
+                style="flex:1;padding:7px 10px;border-radius:6px;border:1px solid #38bdf8;background:rgba(56,189,248,0.14);color:#38bdf8;cursor:pointer;font-size:11px;font-weight:700">
+                Pi-Sight Reference (.npz) — Fast / Pi 5 Ready
+              </button>
+              <button type="button" id="anom-sub-ae-btn" onclick="setAnomalySubMode('ae')"
+                style="flex:1;padding:7px 10px;border-radius:6px;border:1px solid #1f4068;background:#11131a;color:#94a3b8;cursor:pointer;font-size:11px;font-weight:600">
+                Patch AutoEncoder (.onnx)
+              </button>
+            </div>
+
+            <!-- Sub-mode A: Pi-Sight Reference (.npz) -->
+            <div id="anomaly-ref-sub">
+              <div class="config-grid">
+                <div class="form-group" style="grid-column:1/-1">
+                  <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#38bdf8;padding-bottom:6px;border-bottom:1px solid #1f4068;font-weight:700">
+                    Pi-Sight Unsupervised Anomaly (.npz) — Feature Extraction + Mahalanobis Distance
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Backbone</label>
+                  <select class="form-select" id="ref-backbone">
+                    <option value="efficientnet_b0" selected>EfficientNet-B0 (224px — Pi 5 recommended)</option>
+                    <option value="efficientnet_b1">EfficientNet-B1 (240px)</option>
+                    <option value="efficientnet_b4">EfficientNet-B4 (380px — sharper, slower)</option>
+                    <option value="mobilenet_v3_large">MobileNetV3-Large (224px — fastest)</option>
+                    <option value="mobilenet_v3_small">MobileNetV3-Small (224px — ultra fast)</option>
+                    <option value="resnet18">ResNet-18 (224px)</option>
+                    <option value="resnet50">ResNet-50 (224px)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Good Images Source</label>
+                  <select class="form-select" id="ref-source">
+                    <option value="all" selected>All project images (good only)</option>
+                    <option value="train_split">Unsupervised Split (train/good)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Output Filename (.npz)</label>
+                  <input class="form-input" id="ref-filename" type="text" value="anomaly_ref_b0.npz" placeholder="coating_front_b0.npz">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Threshold <span style="color:var(--text-muted);font-size:10px">blank = 1.3x max OK</span></label>
+                  <input class="form-input" id="ref-threshold" type="number" step="0.1" min="0.1" placeholder="Auto (1.3x worst OK)">
+                </div>
+                <div class="form-group" style="grid-column:1/-1;background:#11131a;border:1px solid #1f4068;border-radius:6px;padding:10px 12px">
+                  <label class="form-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:8px">
+                    <input type="checkbox" id="ref-crop-enabled" onchange="toggleRefCropFields()" style="width:14px;height:14px;accent-color:#e94560">
+                    <span style="color:#e2e8f0">Enable Crop ROI (match Pi-Sight Image Crop coordinates)</span>
+                  </label>
+                  <div id="ref-crop-fields" style="display:none;grid-template-columns:repeat(4,1fr);gap:8px">
+                    <div>
+                      <label class="form-label">X</label>
+                      <input class="form-input" id="ref-crop-x" type="number" value="0" min="0">
+                    </div>
+                    <div>
+                      <label class="form-label">Y</label>
+                      <input class="form-input" id="ref-crop-y" type="number" value="0" min="0">
+                    </div>
+                    <div>
+                      <label class="form-label">Width</label>
+                      <input class="form-input" id="ref-crop-w" type="number" value="0" min="0">
+                    </div>
+                    <div>
+                      <label class="form-label">Height</label>
+                      <input class="form-input" id="ref-crop-h" type="number" value="0" min="0">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex gap-8 mt-8">
+                <button type="button" class="btn btn-primary" id="ref-build-btn" onclick="buildPiSightRef()">
+                  Build Reference (.npz)
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="loadPiSightRefs()">
+                  Refresh List
+                </button>
+              </div>
+              <div id="pisight-ref-build-result" style="margin-top:12px"></div>
+
+              <!-- Saved .npz models list -->
+              <div style="margin-top:16px;border-top:1px solid #1f4068;padding-top:12px">
+                <div class="form-label" style="color:#38bdf8;margin-bottom:8px">Saved Pi-Sight .npz Models</div>
+                <div id="pisight-ref-list" style="font-size:12px;color:var(--muted)">Loading...</div>
+              </div>
+
+              <!-- Live test scorer -->
+              <div style="margin-top:16px;border-top:1px solid #1f4068;padding-top:12px">
+                <div class="form-label" style="color:#38bdf8;margin-bottom:8px">Test Images Against .npz</div>
+                <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin-bottom:8px">
+                  <select class="form-select" id="ref-test-model">
+                    <option value="">-- Select a .npz model --</option>
+                  </select>
+                  <input class="form-input" id="ref-test-thr" type="number" step="0.1" placeholder="Threshold override (blank = saved)">
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                  <input type="file" id="ref-test-files" accept="image/*" multiple
+                         style="font-size:11px;color:#cbd5e1;flex:1;min-width:180px">
+                  <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:#94a3b8;cursor:pointer">
+                    <input type="checkbox" id="ref-test-apply-crop" checked> Apply saved Crop ROI
+                  </label>
+                  <button type="button" class="btn btn-secondary btn-sm" id="ref-test-btn" onclick="testPiSightRefImages()">
+                    Score Images
+                  </button>
+                </div>
+                <div id="pisight-ref-test-result" style="margin-top:10px"></div>
+              </div>
+            </div><!-- end anomaly-ref-sub -->
+
+            <!-- Sub-mode B: Patch AutoEncoder (.onnx) -->
+            <div id="anomaly-ae-sub" style="display:none">
             <div class="config-grid">
               <div class="form-group" style="grid-column:1/-1">
                 <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.06)">Anomaly Detection — train on normal images, detect defects by reconstruction error</div>
@@ -608,9 +722,10 @@ async function renderTrain(el) {
             <div style="margin-top:10px;padding:10px 14px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:8px;font-size:12px;color:rgba(255,255,255,0.7);line-height:1.6">
               <strong style="color:#fcd34d">Patch-based training:</strong> Each epoch samples random 256×256 patches from full-res images — trains at full resolution without memory issues. Inference uses sliding-window to produce a full-resolution heatmap. Ideal for PCB / industrial inspection.
             </div>
+            </div><!-- end anomaly-ae-sub -->
           </div><!-- end anomaly-cfg-section -->
 
-          <div class="flex gap-8 mt-12">
+          <div class="flex gap-8 mt-12" id="train-start-row">
             ${pipelineMode === 'anomaly' ? `
               <button class="btn btn-primary" id="start-btn" onclick="startAnomalyTraining()" ${activeAnomalyRun ? 'disabled' : ''}>
                 ${activeAnomalyRun ? 'Training Running...' : 'Start Anomaly Training'}
@@ -743,7 +858,11 @@ async function renderTrain(el) {
     window._trainChartResizeHooked = true;
   }
   // Initialize YOLO model list only when in YOLO mode
-  if (pipelineMode !== 'anomaly') setTrainMode('detect');
+  if (pipelineMode !== 'anomaly') {
+    setTrainMode('detect');
+  } else {
+    setAnomalySubMode(window._anomalySubMode || 'ref');
+  }
   // Load GPU info
   loadGpuInfo();
   prefillRunName();
@@ -2547,10 +2666,226 @@ function setTopMode(mode) {
     if (m50Row)  m50Row.querySelector('.metric-bar-label').textContent  = 'MSE Loss';
     if (precRow) precRow.querySelector('.metric-bar-label').textContent = 'Best Loss';
     if (recRow)  recRow.style.display = 'none';
+    setAnomalySubMode(window._anomalySubMode || 'ref');
   } else {
     if (m50Row)  m50Row.querySelector('.metric-bar-label').textContent  = 'mAP@0.5';
     if (precRow) precRow.querySelector('.metric-bar-label').textContent = 'Precision';
     if (recRow)  recRow.style.display = '';
+    const startRow = document.getElementById('train-start-row');
+    if (startRow) startRow.style.display = '';
+  }
+}
+
+// ── Pi-Sight Anomaly Reference (.npz) controls ────────────────────────────
+function setAnomalySubMode(sub) {
+  window._anomalySubMode = sub;
+  const refSub = document.getElementById('anomaly-ref-sub');
+  const aeSub  = document.getElementById('anomaly-ae-sub');
+  const startRow = document.getElementById('train-start-row');
+  if (refSub) refSub.style.display = sub === 'ref' ? '' : 'none';
+  if (aeSub)  aeSub.style.display  = sub === 'ae'  ? '' : 'none';
+  if (startRow && window._pipelineMode === 'anomaly') {
+    startRow.style.display = sub === 'ae' ? '' : 'none';
+  }
+  const refBtn = document.getElementById('anom-sub-ref-btn');
+  const aeBtn  = document.getElementById('anom-sub-ae-btn');
+  if (refBtn) {
+    refBtn.style.borderColor = sub === 'ref' ? '#38bdf8' : '#1f4068';
+    refBtn.style.background  = sub === 'ref' ? 'rgba(56,189,248,0.14)' : '#11131a';
+    refBtn.style.color       = sub === 'ref' ? '#38bdf8' : '#94a3b8';
+  }
+  if (aeBtn) {
+    aeBtn.style.borderColor = sub === 'ae' ? '#38bdf8' : '#1f4068';
+    aeBtn.style.background  = sub === 'ae' ? 'rgba(56,189,248,0.14)' : '#11131a';
+    aeBtn.style.color       = sub === 'ae' ? '#38bdf8' : '#94a3b8';
+  }
+  if (sub === 'ref') loadPiSightRefs();
+}
+
+function toggleRefCropFields() {
+  const on = document.getElementById('ref-crop-enabled')?.checked;
+  const box = document.getElementById('ref-crop-fields');
+  if (box) box.style.display = on ? 'grid' : 'none';
+}
+
+async function loadPiSightRefs() {
+  const listEl = document.getElementById('pisight-ref-list');
+  const selEl  = document.getElementById('ref-test-model');
+  if (!listEl || !State.activeProjectId) return;
+  try {
+    const items = await API.get(`/api/anomaly/ref/list/${State.activeProjectId}`);
+    if (selEl) {
+      const prev = selEl.value;
+      selEl.innerHTML = '<option value="">-- Select a .npz model --</option>' +
+        items.map(it => `<option value="${it.filename}">${it.filename} (${it.backbone}, thr ${it.threshold})</option>`).join('');
+      if (prev && items.some(it => it.filename === prev)) selEl.value = prev;
+      else if (items.length) selEl.value = items[0].filename;
+    }
+    if (!items.length) {
+      listEl.innerHTML = '<div class="text-muted">No .npz reference files built for this project yet.</div>';
+      return;
+    }
+    listEl.innerHTML = items.map(it => {
+      const cropTxt = it.crop ? `Crop (${it.crop.x},${it.crop.y} ${it.crop.w}x${it.crop.h})` : 'Full frame';
+      const rangeTxt = (it.train_min != null && it.train_max != null)
+        ? `OK ${it.train_min.toFixed(2)}–${it.train_max.toFixed(2)}`
+        : '';
+      const enc = encodeURIComponent(it.filename);
+      const esc = it.filename.replace(/'/g, "\\'");
+      return `
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;margin-bottom:6px;
+                    background:#11131a;border:1px solid #1f4068;border-radius:6px">
+          <div style="flex:1;min-width:170px">
+            <div style="font-weight:700;color:#fff;font-family:var(--font-mono);font-size:12px">${it.filename}</div>
+            <div style="font-size:10px;color:#94a3b8;margin-top:2px">
+              ${it.backbone} (${it.input_size}px) · ${it.n_samples ?? '?'} imgs · ${rangeTxt} · ${cropTxt} · ${it.size_kb} KB
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px">
+            <span style="font-size:10px;color:#94a3b8">Thr:</span>
+            <input type="number" step="0.1" value="${it.threshold}" id="ref-thr-${enc}"
+                   class="form-input" style="width:72px;padding:4px 6px;font-size:11px;text-align:center">
+            <button type="button" class="btn btn-secondary btn-sm"
+                    onclick="updatePiSightRefThreshold('${esc}', document.getElementById('ref-thr-${enc}').value)">
+              Save
+            </button>
+          </div>
+          <a class="btn btn-primary btn-sm" style="text-decoration:none"
+             href="/api/anomaly/ref/download/${State.activeProjectId}/${enc}" download="${it.filename}">
+            Download .npz
+          </a>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deletePiSightRef('${esc}')">
+            Delete
+          </button>
+        </div>`;
+    }).join('');
+  } catch (e) {
+    listEl.innerHTML = `<div style="color:var(--error)">Error: ${e.message}</div>`;
+  }
+}
+
+async function buildPiSightRef() {
+  if (!State.activeProjectId) return;
+  const btn = document.getElementById('ref-build-btn');
+  const out = document.getElementById('pisight-ref-build-result');
+  const backbone = document.getElementById('ref-backbone')?.value || 'efficientnet_b0';
+  const source   = document.getElementById('ref-source')?.value || 'all';
+  const filename = document.getElementById('ref-filename')?.value.trim() || 'anomaly_reference.npz';
+  const thrRaw   = document.getElementById('ref-threshold')?.value.trim();
+  const cropOn   = !!document.getElementById('ref-crop-enabled')?.checked;
+  const payload = {
+    project_id: State.activeProjectId,
+    backbone,
+    source,
+    filename,
+    threshold: thrRaw ? parseFloat(thrRaw) : null,
+    crop_enabled: cropOn,
+    crop_x: parseInt(document.getElementById('ref-crop-x')?.value || '0', 10) || 0,
+    crop_y: parseInt(document.getElementById('ref-crop-y')?.value || '0', 10) || 0,
+    crop_w: parseInt(document.getElementById('ref-crop-w')?.value || '0', 10) || 0,
+    crop_h: parseInt(document.getElementById('ref-crop-h')?.value || '0', 10) || 0,
+  };
+  if (btn) { btn.disabled = true; btn.textContent = 'Building .npz...'; }
+  if (out) out.innerHTML = '<div class="text-muted">Extracting features and fitting Mahalanobis reference...</div>';
+  try {
+    const r = await API.post('/api/anomaly/ref/build', payload);
+    const reportRows = (r.test_report || []).map(tr => `
+      <tr>
+        <td style="font-family:var(--font-mono);font-size:11px">${tr.filename}</td>
+        <td><span class="tag muted">${tr.group}</span></td>
+        <td style="font-family:var(--font-mono);font-weight:700">${tr.score.toFixed(2)}</td>
+        <td><span class="tag ${tr.is_anomaly ? 'orange' : 'green'}">${tr.is_anomaly ? 'NG' : 'OK'}</span></td>
+      </tr>`).join('');
+    if (out) {
+      out.innerHTML = `
+        <div style="padding:10px 12px;background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.3);border-radius:6px;font-size:12px">
+          <div style="font-weight:700;color:#4ade80;margin-bottom:4px">Built ${r.filename} (${r.size_kb} KB in ${r.elapsed_sec}s on ${r.device})</div>
+          <div style="color:#cbd5e1;font-size:11px">
+            Samples: <b>${r.n_samples}</b> · Train OK scores: <b>${r.train_min.toFixed(2)} – ${r.train_max.toFixed(2)}</b> · Recorded Threshold: <b>${r.threshold}</b>
+          </div>
+          ${reportRows ? `
+            <table class="table" style="margin-top:8px">
+              <thead><tr><th>Split Test Image</th><th>Group</th><th>Score</th><th>Pred</th></tr></thead>
+              <tbody>${reportRows}</tbody>
+            </table>` : ''}
+        </div>`;
+    }
+    await loadPiSightRefs();
+  } catch (e) {
+    if (out) out.innerHTML = `<div style="color:var(--error);font-size:12px">Build failed: ${e.message}</div>`;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Build Reference (.npz)'; }
+  }
+}
+
+async function updatePiSightRefThreshold(filename, val) {
+  const thr = parseFloat(val);
+  if (!Number.isFinite(thr) || thr <= 0) { alert('Enter a valid positive threshold.'); return; }
+  try {
+    await API.post('/api/anomaly/ref/threshold', {
+      project_id: State.activeProjectId,
+      filename,
+      threshold: thr,
+    });
+    await loadPiSightRefs();
+  } catch (e) {
+    alert('Update threshold failed: ' + e.message);
+  }
+}
+
+async function deletePiSightRef(filename) {
+  if (!confirm(`Delete ${filename}?`)) return;
+  try {
+    await API.delete(`/api/anomaly/ref/${State.activeProjectId}/${encodeURIComponent(filename)}`);
+    await loadPiSightRefs();
+  } catch (e) {
+    alert('Delete failed: ' + e.message);
+  }
+}
+
+async function testPiSightRefImages() {
+  const fn = document.getElementById('ref-test-model')?.value;
+  const files = document.getElementById('ref-test-files')?.files;
+  const out = document.getElementById('pisight-ref-test-result');
+  const btn = document.getElementById('ref-test-btn');
+  if (!fn) { alert('Select a .npz model first.'); return; }
+  if (!files || !files.length) { alert('Choose one or more test images first.'); return; }
+
+  const fd = new FormData();
+  fd.append('project_id', String(State.activeProjectId));
+  fd.append('filename', fn);
+  const thrRaw = document.getElementById('ref-test-thr')?.value.trim();
+  if (thrRaw) fd.append('threshold', thrRaw);
+  fd.append('use_saved_crop', document.getElementById('ref-test-apply-crop')?.checked ? 'true' : 'false');
+  for (const f of files) fd.append('files', f);
+
+  if (btn) { btn.disabled = true; btn.textContent = 'Scoring...'; }
+  if (out) out.innerHTML = '<div class="text-muted">Scoring test images...</div>';
+  try {
+    const r = await API.postForm('/api/anomaly/ref/predict', fd);
+    const rows = (r.results || []).map(x => `
+      <tr>
+        <td style="font-family:var(--font-mono);font-size:11px">${x.filename}</td>
+        <td style="font-size:11px;color:#94a3b8">${x.width}×${x.height}</td>
+        <td style="font-family:var(--font-mono);font-weight:700;color:${x.is_anomaly ? '#f87171' : '#4ade80'}">${x.score.toFixed(2)}</td>
+        <td style="font-family:var(--font-mono);font-size:11px">${x.threshold}</td>
+        <td><span class="tag ${x.is_anomaly ? 'orange' : 'green'}">${x.is_anomaly ? 'NG' : 'OK'}</span></td>
+      </tr>`).join('');
+    const cropNote = r.crop_applied
+      ? `Crop applied (${r.crop_applied.x}, ${r.crop_applied.y}, ${r.crop_applied.w}×${r.crop_applied.h})`
+      : 'No crop';
+    if (out) {
+      out.innerHTML = `
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">${r.filename} · ${r.backbone} · ${cropNote}</div>
+        <table class="table">
+          <thead><tr><th>Image</th><th>Dim</th><th>Score</th><th>Threshold</th><th>Result</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="5" class="text-muted">No readable images.</td></tr>'}</tbody>
+        </table>`;
+    }
+  } catch (e) {
+    if (out) out.innerHTML = `<div style="color:var(--error);font-size:12px">Scoring failed: ${e.message}</div>`;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Score Images'; }
   }
 }
 

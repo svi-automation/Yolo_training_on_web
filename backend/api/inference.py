@@ -609,22 +609,35 @@ async def auto_label_batch(
     from core.paths import resolve_dir
     ann_dir = resolve_dir(cfg.annotations_dir, project_id, create=True)
 
+    # Pre-filter targets so we only load the YOLO model once if there is actual work.
+    pending_recs = []
     for rec in images:
         stem = os.path.splitext(rec.filename)[0]
         ann_path = os.path.join(ann_dir, f"{stem}.json")
-
         if not overwrite and _json_has_shapes(ann_path):
             skipped += 1
             continue
         if not os.path.isfile(rec.filepath):
             failed += 1
             continue
+        pending_recs.append((rec, ann_path))
+
+    loop = asyncio.get_running_loop()
+    loaded_model = None
+    if pending_recs:
+        def _load_yolo(p):
+            from ultralytics import YOLO
+            return YOLO(p)
+        loaded_model = await loop.run_in_executor(None, _load_yolo, project.ai_model_path)
+
+    for rec, ann_path in pending_recs:
         try:
             with open(rec.filepath, "rb") as f:
                 img_bytes = f.read()
-            shapes = await asyncio.get_event_loop().run_in_executor(
+            shapes = await loop.run_in_executor(
                 None,
-                _predict_shapes_blocking,
+                _predict_shapes_with_model,
+                loaded_model,
                 project.ai_model_path,
                 img_bytes,
                 conf,
@@ -823,6 +836,17 @@ def _predict_shapes_blocking(model_path: str, img_bytes: bytes, conf: float,
                              shape_mode: str = "auto",
                              simplify: float = 0.002) -> list:
     from ultralytics import YOLO
+    model = YOLO(model_path)
+    return _predict_shapes_with_model(
+        model, model_path, img_bytes, conf, class_conf, dedup, shape_mode, simplify
+    )
+
+
+def _predict_shapes_with_model(model, model_path: str, img_bytes: bytes, conf: float,
+                               class_conf: dict | None = None,
+                               dedup: bool = True,
+                               shape_mode: str = "auto",
+                               simplify: float = 0.002) -> list:
     import numpy as np
     import cv2
 
@@ -830,7 +854,6 @@ def _predict_shapes_blocking(model_path: str, img_bytes: bytes, conf: float,
     if mode not in ("auto", "polygon", "rectangle"):
         mode = "auto"
 
-    model = YOLO(model_path)
     nparr = np.frombuffer(img_bytes, np.uint8)
     img_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
     if img_bgr is None:

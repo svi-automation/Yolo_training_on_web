@@ -1377,18 +1377,24 @@ async def gpu_info():
     return info
 
 
-@router.get("/gpu-stats")
-async def gpu_stats(user = Depends(current_user)):
-    """Live GPU snapshot for the dashboard monitor graph (polled ~2s). nvidia-smi gives
-    utilisation + memory + temperature; falls back to torch mem_get_info (no util/temp)."""
+_GPU_STATS_CACHE: dict = {"ts": 0.0, "data": None}
+
+
+def _read_gpu_stats_sync() -> dict:
     import subprocess, time as _t
+    now = _t.monotonic()
+    if _GPU_STATS_CACHE["data"] is not None and (now - _GPU_STATS_CACHE["ts"]) < 1.5:
+        return _GPU_STATS_CACHE["data"]
+
     gpus = []
+    free_gb = None
+    total_gb = None
     try:
         r = subprocess.run(
             ["nvidia-smi",
-             "--query-gpu=index,name,utilization.gpu,memory.used,memory.total,temperature.gpu",
+             "--query-gpu=index,name,utilization.gpu,memory.used,memory.total,temperature.gpu,memory.free",
              "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True, text=True, timeout=4,
         )
         if r.returncode == 0:
             for line in r.stdout.strip().splitlines():
@@ -1400,6 +1406,9 @@ async def gpu_stats(user = Depends(current_user)):
                     "util": float(parts[2]), "mem_used_mb": float(parts[3]),
                     "mem_total_mb": float(parts[4]), "temp": float(parts[5]),
                 })
+                if len(parts) >= 7 and free_gb is None:
+                    free_gb = round(float(parts[6]) / 1024, 1)
+                    total_gb = round(float(parts[4]) / 1024, 1)
     except Exception as exc:
         logger.debug(f"nvidia-smi gpu-stats failed: {exc}")
     if not gpus:
@@ -1416,14 +1425,22 @@ async def gpu_stats(user = Depends(current_user)):
                     })
         except Exception as exc:
             logger.debug(f"torch gpu-stats fallback failed: {exc}")
-    # Free/total from nvidia-smi memory.free — the SAME query the Train page uses, so the two
-    # match exactly (memory.free counts reserved memory that total−used does not).
-    free_gb, total_gb = _gpu_mem_gb_smi()
     if total_gb is None and gpus:   # torch-fallback path (no nvidia-smi): derive from rows
         g0 = gpus[0]
         total_gb = round(g0["mem_total_mb"] / 1024, 1)
         free_gb  = round(max(0.0, g0["mem_total_mb"] - g0["mem_used_mb"]) / 1024, 1)
-    return {"gpus": gpus, "free_vram_gb": free_gb, "total_vram_gb": total_gb, "ts": int(_t.time())}
+    data = {"gpus": gpus, "free_vram_gb": free_gb, "total_vram_gb": total_gb, "ts": int(_t.time())}
+    _GPU_STATS_CACHE["ts"] = now
+    _GPU_STATS_CACHE["data"] = data
+    return data
+
+
+@router.get("/gpu-stats")
+async def gpu_stats(user = Depends(current_user)):
+    """Live GPU snapshot for the dashboard monitor graph (polled ~2s, off event loop)."""
+    import asyncio
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(None, _read_gpu_stats_sync)
 
 
 @router.get("/dashboard-summary")
@@ -1492,9 +1509,7 @@ async def dashboard_summary(user = Depends(current_user),
     return out
 
 
-@router.get("/system-stats")
-async def system_stats(user = Depends(current_user)):
-    """CPU / RAM / disk for the dashboard health card. Disk is measured on the data volume."""
+def _read_system_stats_sync() -> dict:
     import shutil, psutil
     data_dir = settings.data_dir if os.path.isdir(settings.data_dir) else "/"
     du = shutil.disk_usage(data_dir)
@@ -1514,6 +1529,14 @@ async def system_stats(user = Depends(current_user)):
         "cpu_pct": round(psutil.cpu_percent(interval=None), 1),
         "cpu_count": psutil.cpu_count(),
     }
+
+
+@router.get("/system-stats")
+async def system_stats(user = Depends(current_user)):
+    """CPU / RAM / disk for the dashboard health card (off event loop)."""
+    import asyncio
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(None, _read_system_stats_sync)
 
 
 # ── Pre-run training time estimate + VRAM feasibility ────────────────────────

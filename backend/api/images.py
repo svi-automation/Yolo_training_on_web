@@ -346,6 +346,8 @@ async def sync_all_disk(session: AsyncSession = Depends(get_session)):
 
 _THUMB_SIZE = (160, 160)
 _THUMB_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "data", "images", "_thumbs")
+from concurrent.futures import ThreadPoolExecutor as _ThumbPoolExecutor
+_THUMB_POOL = _ThumbPoolExecutor(max_workers=4, thread_name_prefix="vf-thumb")
 
 
 def _thumb_path(image_id: int) -> str:
@@ -354,15 +356,26 @@ def _thumb_path(image_id: int) -> str:
 
 def _make_thumb(src: str, dest: str) -> None:
     os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with PILImage.open(src) as img:
-        img = img.convert("RGB")
-        img.thumbnail(_THUMB_SIZE, PILImage.LANCZOS)
-        img.save(dest, "JPEG", quality=72, optimize=True)
+    tmp = f"{dest}.{os.getpid()}.{id(src)}.tmp"
+    try:
+        with PILImage.open(src) as img:
+            img = img.convert("RGB")
+            img.thumbnail(_THUMB_SIZE, PILImage.LANCZOS)
+            img.save(tmp, "JPEG", quality=72, optimize=True)
+        os.replace(tmp, dest)
+    except Exception:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+        raise
 
 
 @router.get("/thumb/{image_id}")
 async def serve_thumb(image_id: int, session: AsyncSession = Depends(get_session)):
     """Return a 160×160 JPEG thumbnail, generated on first request and cached on disk."""
+    import asyncio
     from fastapi.responses import FileResponse
     record = await session.get(ImageRecord, image_id)
     if not record:
@@ -380,7 +393,8 @@ async def serve_thumb(image_id: int, session: AsyncSession = Depends(get_session
         stale = True
     if stale:
         try:
-            _make_thumb(record.filepath, thumb)
+            loop = asyncio.get_running_loop()
+            await loop.run_in_executor(_THUMB_POOL, _make_thumb, record.filepath, thumb)
         except Exception as e:
             logger.warning(f"Thumb generation failed for {image_id}: {e}")
             return FileResponse(record.filepath)
