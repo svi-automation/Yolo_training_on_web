@@ -934,7 +934,7 @@ function _fmtEstimate(r) {
   const basis = r.basis === 'history' ? 'from past runs' : 'rough guess';
   let vram = '';
   if (r.free_vram_gb != null) {
-    const col = r.fits ? 'var(--success,#3fb950)' : 'var(--error,#f85149)';
+    const col = r.fits ? 'var(--success,#4ade80)' : 'var(--error,#f87171)';
     const vb = r.vram_basis === 'history' ? ' measured' : '';
     const need = r.auto_batch
       ? `~${r.est_vram_need_gb} GB (auto ~60% VRAM)`
@@ -1341,7 +1341,7 @@ function renderUploadProgress(m) {
     box.style.cssText = 'margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.06)';
     box.innerHTML = `
       <div class="metric-bar-header">
-        <span class="metric-bar-label">⬆ Uploading dataset → Central GPU</span>
+        <span class="metric-bar-label">↑ Uploading dataset → Central GPU</span>
         <span class="metric-bar-value good" id="upload-pct-val">0%</span>
       </div>
       <div class="progress-track"><div class="progress-fill purple" id="bar-upload" style="width:0%;transition:width .2s"></div></div>
@@ -1433,7 +1433,7 @@ function _drawTrainChart() {
 
   const padL = 34, padR = 12, padT = 10, padB = 22;
   const plotW = cssW - padL - padR, plotH = cssH - padT - padB;
-  const GRID = '#2c2c2a', AXIS = '#383835', MUTED = '#898781';
+  const GRID = '#1f4068', AXIS = '#334155', MUTED = '#94a3b8';
   const xMax = Math.max(_trainTotalEpochs || 1, ..._trainHistory.map(p => p.epoch), 1);
   const xOf = (e) => padL + (xMax <= 1 ? 0 : (e - 1) / (xMax - 1)) * plotW;
   const yOf = (v) => padT + (1 - Math.max(0, Math.min(1, v))) * plotH;
@@ -2096,8 +2096,8 @@ async function analyzeErrors(runId) {
         <span class="tag" style="background:#f87171;color:#000">${data.error_count} wrong</span>
         <span class="text-muted" style="font-size:12px">of ${data.checked}/${data.total_val} val images checked</span>
         <div style="flex:1"></div>
-        <span id="err-cur-name" style="font-size:12px;color:#cdd6f4;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-        <span id="err-counter" style="font-size:12px;color:#6c7086;font-family:'Space Mono',monospace"></span>
+        <span id="err-cur-name" style="font-size:12px;color:var(--text,#e2e8f0);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+        <span id="err-counter" style="font-size:12px;color:var(--muted,#94a3b8);font-family:var(--font-mono)"></span>
         <button class="btn btn-secondary btn-sm" onclick="errNav(-1)">← Prev</button>
         <button class="btn btn-secondary btn-sm" onclick="errNav(1)">Next →</button>
       </div>
@@ -2177,7 +2177,7 @@ function errShow(i) {
       <div style="font-weight:700;color:var(--text-muted);text-transform:uppercase;font-size:10px;letter-spacing:.05em;margin-bottom:8px">${im.n_errors} error(s)</div>
       ${im.errors.map(e => {
         const col = e.startsWith('FP') ? '#f87171' : e.startsWith('MISCLASS') ? '#fbbf24' : '#7dd3fc';
-        return `<div style="padding:4px 8px;margin-bottom:4px;border-radius:5px;background:rgba(255,255,255,0.04);border-left:3px solid ${col};color:#cdd6f4">${e}</div>`;
+        return `<div style="padding:4px 8px;margin-bottom:4px;border-radius:5px;background:rgba(255,255,255,0.04);border-left:3px solid ${col};color:var(--text,#e2e8f0)">${e}</div>`;
       }).join('')}`;
   }
   document.querySelectorAll('[id^="err-thumb-"]').forEach(el => el.style.borderColor = 'transparent');
@@ -2255,7 +2255,7 @@ async function renderInference(el) {
               <label class="form-label">Upload .pt / .onnx / OpenVINO .zip</label>
               <input type="file" id="infer-upload-file" accept=".pt,.onnx,.zip" style="display:none" onchange="onInferUploadModel(this)">
               <button class="btn btn-secondary" type="button" onclick="document.getElementById('infer-upload-file').click()" style="width:100%;white-space:nowrap">
-                ⬆ Upload Model
+                ↑ Upload Model
               </button>
               <div id="infer-upload-status" style="margin-top:4px;font-size:11px;color:var(--text-muted)"></div>
             </div>
@@ -3017,7 +3017,7 @@ async function exportAnomaly(runId) {
     box.innerHTML = `
       <span class="tag green">Exported (${r.size_mb} MB)</span>
       <a class="btn btn-secondary btn-sm" style="margin-left:8px"
-         href="/api/export/download?path=${encodeURIComponent(zip)}" download>⬇ Download bundle (.zip)</a>
+         href="/api/export/download?path=${encodeURIComponent(zip)}" download>↓ Download bundle (.zip)</a>
       <div class="text-muted" style="font-size:11px;margin-top:8px">
         Bundle = ONNX + sidecar (patch ${r.patch_size}px, threshold ${r.threshold.toFixed(5)}) + threshold.json.
       </div>`;
@@ -3074,7 +3074,7 @@ async function loadAnomalyResults(runId) {
             ? `<span class="tag green">Exported</span>
                <a class="btn btn-secondary btn-sm" style="margin-left:8px"
                   href="/api/export/download?path=${encodeURIComponent((data.onnx_path||'').replace(/\.onnx$/,'_bundle.zip'))}"
-                  download>⬇ Download bundle (.zip)</a>
+                  download>↓ Download bundle (.zip)</a>
                <button class="btn btn-secondary btn-sm" style="margin-left:6px"
                        onclick="exportAnomaly(${runId})">↻ Re-export</button>`
             : `<button class="btn btn-primary" onclick="exportAnomaly(${runId})">Export to ONNX</button>`}

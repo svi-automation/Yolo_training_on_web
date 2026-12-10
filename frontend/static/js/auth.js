@@ -78,7 +78,7 @@ async function doResetPassword() {
 function showRecoveryCode(code, lead) {
   openModal('Your recovery code', `
     <div class="text-muted" style="font-size:12px;margin-bottom:10px">${_esc(lead)}</div>
-    <div style="font-family:'Space Mono',monospace;font-size:22px;text-align:center;
+    <div style="font-family:var(--font-mono);font-size:22px;text-align:center;
                 letter-spacing:2px;padding:14px;border:1px dashed var(--border);border-radius:8px;
                 user-select:all">${_esc(code)}</div>
     <div class="text-muted" style="font-size:11px;margin:10px 0 14px">
@@ -381,7 +381,7 @@ function _paintJobs(j, force) {
         <span class="text-muted" style="font-size:11px">${slotCopy}</span>
       </div>
       <div class="card-body">
-        ${running.length ? running.map(runCard).join('<hr style="border:none;border-top:1px solid var(--border,#2a2a2a);margin:0">')
+        ${running.length ? running.map(runCard).join('<hr style="border:none;border-top:1px solid var(--border,#1f4068);margin:0">')
           : `<div class="empty-state">Nothing is training. The GPU is free.</div>`}
       </div>
     </div>

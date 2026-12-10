@@ -493,7 +493,7 @@ async function renderProjects(el) {
     <div class="flex-between mb-16">
       <div class="text-muted">${projects.length} project(s) total</div>
       <div style="display:flex;gap:6px">
-        <button class="btn btn-secondary btn-sm" onclick="importProject()" title="Import a .vfproj archive">⬆ Import .vfproj</button>
+        <button class="btn btn-secondary btn-sm" onclick="importProject()" title="Import a .vfproj archive">↑ Import .vfproj</button>
         <button class="btn btn-secondary btn-sm" onclick="openFolderImportModal()" title="Import an images/ + annotations/ folder from disk">Import Folder</button>
         <button class="btn btn-primary btn-sm" onclick="openNewProjectModal()">+ New Project</button>
       </div>
@@ -522,10 +522,10 @@ async function renderProjects(el) {
                   <button class="btn btn-secondary btn-sm" onclick="setActiveProject(${p.id})">Select</button>
                   <button class="btn btn-secondary btn-sm" onclick="openSyncDataDialog(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Scan this project's data folder and import any images missing from the database">Sync</button>
                   <button class="btn btn-secondary btn-sm" onclick="openProjectSettings(${p.id})">Settings</button>
-                  <button class="btn btn-secondary btn-sm" onclick="exportProject(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Download project as .vfproj">⬇ .vfproj</button>
-                  <button class="btn btn-secondary btn-sm" onclick="mergeVfprojInto(${p.id})" title="Add only the NEW images (+ their labels) from a .vfproj into this project — duplicate filenames / identical images are skipped">⬆ Add .vfproj</button>
+                  <button class="btn btn-secondary btn-sm" onclick="exportProject(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Download project as .vfproj">↓ .vfproj</button>
+                  <button class="btn btn-secondary btn-sm" onclick="mergeVfprojInto(${p.id})" title="Add only the NEW images (+ their labels) from a .vfproj into this project — duplicate filenames / identical images are skipped">↑ Add .vfproj</button>
                   ${p.task_type === 'ocr' ? '' :
-                    `<button class="btn btn-secondary btn-sm" onclick="exportYoloDataset(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Download YOLO-ready ZIP (images + labels + classes.txt + data.yaml)">⬇ YOLO</button>`}
+                    `<button class="btn btn-secondary btn-sm" onclick="exportYoloDataset(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Download YOLO-ready ZIP (images + labels + classes.txt + data.yaml)">↓ YOLO</button>`}
                   <button class="btn btn-danger btn-sm" onclick="deleteProject(${p.id}, '${p.name.replace(/'/g, "\\'")}')">Delete</button>
                 </td>
               </tr>`).join('')}
@@ -547,8 +547,8 @@ function openSyncDataDialog(pid, name) {
       <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">
         Scanning the folder and importing any images missing from the database…
       </div>
-      <div style="height:10px;background:rgba(255,255,255,0.08);border-radius:6px;overflow:hidden">
-        <div id="sync-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#38bdf8);transition:width .2s"></div>
+      <div style="height:10px;background:var(--panel,#11131a);border:1px solid var(--border-dark,#0f3460);border-radius:4px;overflow:hidden">
+        <div id="sync-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#38bdf8);transition:width .2s"></div>
       </div>
       <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px">
         <span id="sync-pct">0%</span><span id="sync-added" class="text-muted"></span>
@@ -576,13 +576,13 @@ function openSyncDataDialog(pid, name) {
       bar.style.width = '100%'; pct.textContent = '100%';
       const tile = (v, label, col) => `
         <div style="flex:1;min-width:100px;padding:12px;background:${col}14;border:1px solid ${col}44;border-radius:8px;text-align:center">
-          <div style="font-size:22px;font-weight:700;font-family:'Space Mono',monospace;color:${col}">${v}</div>
-          <div style="font-size:11px;color:var(--text-muted)">${label}</div>
+          <div style="font-size:22px;font-weight:700;font-family:var(--font-mono);color:${col}">${v}</div>
+          <div style="font-size:11px;color:var(--muted)">${label}</div>
         </div>`;
       detail.innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap">
         ${tile(d.images, 'images', '#38bdf8')}
-        ${tile(d.annotated, 'annotations', '#38bdf8')}
-        ${tile('+' + d.added, 'imported', d.added ? '#38bdf8' : '#6c7086')}
+        ${tile(d.annotated, 'annotations', '#4ade80')}
+        ${tile('+' + d.added, 'imported', d.added ? '#fbbf24' : '#6c7a9c')}
       </div>`;
       finish();
     }
@@ -1005,7 +1005,7 @@ async function renderImages(el) {
           <a href="/api/images/staging/download/${pid}" download
              class="btn btn-secondary" id="staging-download-btn"
              style="${staged.length === 0 ? 'pointer-events:none;opacity:0.4;' : ''}text-decoration:none">
-            ⬇ Save As (Download All)
+            ↓ Save As (Download All)
           </a>
           <button class="btn btn-secondary" onclick="clearStaging()" ${staged.length === 0 ? 'disabled' : ''}>
             Clear Staging
@@ -1477,21 +1477,22 @@ function openStageFoldersModal() {
   if (m) m.remove();
   m = document.createElement('div');
   m.id = 'vf-stagefolders';
-  m.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.6);' +
+  m.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(9,12,18,0.78);backdrop-filter:blur(4px);' +
     'display:flex;align-items:center;justify-content:center';
   m.innerHTML = `
-    <div style="background:#1e1e2e;border:1px solid rgba(255,255,255,0.1);border-radius:10px;
-                padding:22px;width:580px;max-width:92vw;color:#cdd6f4;font-family:'DM Sans',sans-serif">
-      <div style="font-size:16px;font-weight:700;margin-bottom:4px">Add images from folders</div>
-      <div style="font-size:12px;color:#9399b2;margin-bottom:14px">
+    <div style="background:var(--surface,#16213e);border:1px solid var(--border,#1f4068);border-radius:8px;
+                padding:22px;width:580px;max-width:92vw;color:var(--text,#e2e8f0);font-family:var(--font-family);
+                box-shadow:0 20px 60px rgba(0,0,0,0.65)">
+      <div style="font-size:14px;font-weight:700;color:var(--text-primary,#fff);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:6px">Add images from folders</div>
+      <div style="font-size:12px;color:var(--muted,#94a3b8);margin-bottom:14px">
         Pick one or more folders on this machine. Images are copied into staging (no upload).</div>
       <div id="sf-list" style="margin-bottom:10px"></div>
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
         <button class="btn btn-secondary btn-sm" onclick="_sfBrowseAdd()">Add folder…</button>
-        <label style="font-size:12px;color:#cdd6f4;display:flex;align-items:center;gap:6px;cursor:pointer">
+        <label style="font-size:12px;color:var(--text,#e2e8f0);display:flex;align-items:center;gap:6px;cursor:pointer">
           <input type="checkbox" id="sf-recursive" style="accent-color:var(--accent)"> include sub-folders</label>
       </div>
-      <div id="sf-err" style="color:#f38ba8;font-size:12px;margin-bottom:6px;display:none"></div>
+      <div id="sf-err" style="color:var(--error,#f87171);font-size:12px;margin-bottom:6px;display:none"></div>
       <div style="display:flex;gap:8px;justify-content:flex-end">
         <button class="btn btn-secondary btn-sm" onclick="document.getElementById('vf-stagefolders').remove()">Cancel</button>
         <button class="btn btn-primary btn-sm" id="sf-go" onclick="submitStageFolders()" disabled>Add to Staging</button>
@@ -1505,13 +1506,13 @@ function _sfRender() {
   const list = document.getElementById('sf-list');
   if (!list) return;
   if (_stageFolders.length === 0) {
-    list.innerHTML = `<div style="color:#6c7086;font-size:12px;padding:8px 0">No folders added yet.</div>`;
+    list.innerHTML = `<div style="color:var(--text-muted,#6c7a9c);font-size:12px;padding:8px 0">No folders added yet.</div>`;
   } else {
     list.innerHTML = _stageFolders.map((p, i) =>
-      `<div style="display:flex;align-items:center;gap:8px;background:#11111b;border:1px solid rgba(255,255,255,0.1);
+      `<div style="display:flex;align-items:center;gap:8px;background:var(--panel,#11131a);border:1px solid var(--border,#1f4068);
                    border-radius:6px;padding:6px 10px;margin-bottom:5px;font-size:12px">
          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p}</span>
-         <button onclick="_sfRemove(${i})" style="background:none;border:none;color:#f38ba8;cursor:pointer;font-size:14px">&times;</button>
+         <button onclick="_sfRemove(${i})" style="background:none;border:none;color:var(--error,#f87171);cursor:pointer;font-size:14px">&times;</button>
        </div>`).join('');
   }
   const go = document.getElementById('sf-go');
@@ -1564,7 +1565,7 @@ async function applyStagingCrop() {
     if (result) result.innerHTML = `
       <span style="color:var(--accent)">${data.count} images cropped to ${width}×${height}px${note}</span>
       <a href="/api/images/staging/download/${State.activeProjectId}" download
-         class="btn btn-secondary btn-sm" style="margin-left:10px;text-decoration:none">⬇ Save As (Download)</a>`;
+         class="btn btn-secondary btn-sm" style="margin-left:10px;text-decoration:none">↓ Save As (Download)</a>`;
     setTimeout(() => renderPage('images'), 600);
   } catch (e) {
     if (result) result.innerHTML = `<span style="color:var(--error)">Error: ${e.message}</span>`;
@@ -1692,7 +1693,7 @@ function _ensureImgEditOverlay() {
   ov.style.cssText = 'display:none;position:fixed;inset:0;z-index:9999;background:rgba(8,8,18,0.92);' +
     'flex-direction:column;align-items:stretch';
   ov.innerHTML = `
-    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#12122a;border-bottom:1px solid rgba(255,255,255,0.1)">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--surface,#16213e);border-bottom:1px solid var(--border,#1f4068)">
       <strong style="color:#fff;font-size:13px;margin-right:6px">Edit</strong>
       <span id="ie-name" style="color:var(--text-muted);font-size:11px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
       <span style="flex:1"></span>
@@ -1719,7 +1720,7 @@ function _ensureImgEditOverlay() {
       <button class="btn btn-primary btn-sm" onclick="saveStagingEdit()" id="ie-save">Save</button>
       <button class="btn btn-secondary btn-sm" onclick="closeStagingEditor()">Cancel</button>
     </div>
-    <div id="ie-hint" style="padding:4px 14px;font-size:11px;color:var(--text-muted);background:#12122a;border-bottom:1px solid rgba(255,255,255,0.06)"></div>
+    <div id="ie-hint" style="padding:4px 14px;font-size:11px;color:var(--muted,#94a3b8);background:var(--panel,#11131a);border-bottom:1px solid var(--border-dark,#0f3460)"></div>
     <div id="ie-stage" style="flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;padding:16px;position:relative">
       <canvas id="ie-canvas"
         style="display:block;max-width:100%;max-height:calc(100vh - 140px);background:#11131a;box-shadow:0 0 0 1px rgba(255,255,255,0.15)"
@@ -2154,7 +2155,7 @@ async function applyStagingTile() {
     if (result) result.innerHTML = `
       <span style="color:var(--accent)">${data.original_count} images → ${data.tile_count} tiles${note}</span>
       <a href="/api/images/staging/download/${State.activeProjectId}" download
-         class="btn btn-secondary btn-sm" style="margin-left:10px;text-decoration:none">⬇ Save As (Download)</a>`;
+         class="btn btn-secondary btn-sm" style="margin-left:10px;text-decoration:none">↓ Save As (Download)</a>`;
     setTimeout(() => renderPage('images'), 600);
   } catch (e) {
     if (result) result.innerHTML = `<span style="color:var(--error)">Error: ${e.message}</span>`;
@@ -2589,9 +2590,9 @@ let _splitClassLabels = [];     // dataset label order
 // Clickable filter chips (All / Train N / Val M).
 function splitFilterChipsHTML(total, counts) {
   const items = [
-    { k: 'all', label: 'All', col: '#cdd6f4', txt: '#000', cnt: total },
-    { k: 'train', label: 'Train', col: '#38bdf8', txt: '#000', cnt: counts.train || 0 },
-    { k: 'val', label: 'Val', col: '#38bdf8', txt: '#fff', cnt: counts.val || 0 },
+    { k: 'all', label: 'All', col: '#e2e8f0', txt: '#000', cnt: total },
+    { k: 'train', label: 'Train', col: _SPLIT_COLORS.train, txt: '#000', cnt: counts.train || 0 },
+    { k: 'val', label: 'Val', col: _SPLIT_COLORS.val, txt: '#000', cnt: counts.val || 0 },
   ];
   return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     ${items.map(it => `
@@ -2602,7 +2603,7 @@ function splitFilterChipsHTML(total, counts) {
         ${it.k === 'all'
           ? `<span style="font-weight:700;color:${it.col}">All</span>`
           : `<span class="tag" style="background:${it.col};color:${it.txt}">${it.label}</span>`}
-        <b style="font-size:15px;font-family:'Space Mono',monospace;color:#fff">${it.cnt}</b>
+        <b style="font-size:15px;font-family:var(--font-mono);color:#fff">${it.cnt}</b>
         <span class="text-muted" style="font-size:11px">images</span>
       </button>`).join('')}
   </div>`;
@@ -2654,30 +2655,32 @@ function splitClassPanelBody() {
     <div style="position:sticky;top:0;background:#11131a;padding:8px;border-bottom:1px solid rgba(255,255,255,0.07);z-index:1">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <span style="font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--text-muted);text-transform:uppercase">Class counts</span>
-        <span style="font-size:10px;color:#6c7086">${keys.length}</span>
+        <span style="font-size:10px;color:var(--text-muted)">${keys.length}</span>
       </div>
       <div style="display:flex;gap:4px;margin-bottom:6px">
         ${sortBtn('desc', 'Max')}${sortBtn('asc', 'Min')}${sortBtn('name', 'A–Z')}
       </div>
       <div style="display:flex;justify-content:space-between;font-size:11px">
         <span style="color:var(--text-muted)">total</span>
-        <span><span style="color:#38bdf8">T ${trTot}</span> <span style="color:#6c7086">/</span> <span style="color:#38bdf8">V ${vaTot}</span></span>
+        <span><span style="color:${_SPLIT_COLORS.train};font-weight:700">T ${trTot}</span> <span style="color:var(--text-muted)">/</span> <span style="color:${_SPLIT_COLORS.val};font-weight:700">V ${vaTot}</span></span>
       </div>
     </div>
     <div style="padding:6px">
       ${keys.map(k => {
         const t = tr[k] || 0, v = va[k] || 0;
-        const w = Math.round(tot(k) / maxTot * 100);
+        const wT = Math.round(t / maxTot * 100);
+        const wV = Math.round(v / maxTot * 100);
         return `
         <div style="padding:5px 6px;border-radius:6px;margin-bottom:3px;background:rgba(255,255,255,0.03)">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-            <span style="font-size:12px;color:#cdd6f4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${k}">${k}</span>
-            <span style="font-size:11px;font-family:'Space Mono',monospace;white-space:nowrap">
-              <span style="color:#38bdf8">${t}</span><span style="color:#6c7086">/</span><span style="color:#38bdf8">${v}</span>
+            <span style="font-size:12px;color:var(--text,#e2e8f0);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${k}">${k}</span>
+            <span style="font-size:11px;font-family:var(--font-mono);white-space:nowrap">
+              <span style="color:${_SPLIT_COLORS.train}">${t}</span><span style="color:var(--text-muted)">/</span><span style="color:${_SPLIT_COLORS.val}">${v}</span>
             </span>
           </div>
-          <div style="height:3px;margin-top:3px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden">
-            <div style="height:100%;width:${w}%;background:linear-gradient(90deg,#38bdf8,#38bdf8)"></div>
+          <div style="display:flex;height:3px;margin-top:3px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden">
+            <div style="height:100%;width:${wT}%;background:${_SPLIT_COLORS.train}"></div>
+            <div style="height:100%;width:${wV}%;background:${_SPLIT_COLORS.val}"></div>
           </div>
         </div>`;
       }).join('')}
@@ -2703,9 +2706,9 @@ function splitSetFilter(f) {
   });
   splitShowImage(0);
 }
-const _SPLIT_COLORS = { train: '#38bdf8', val: '#38bdf8', test_ok: '#38bdf8', test_ng: '#f87171' };
+const _SPLIT_COLORS = { train: '#38bdf8', val: '#fbbf24', test_ok: '#4ade80', test_ng: '#f87171' };
 const _SPLIT_LABELS = { train: 'Train', val: 'Val', test_ok: 'Test OK', test_ng: 'Test NG' };
-const _LABEL_COLORS = ['#38bdf8', '#38bdf8', '#ff6b35', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#84cc16', '#fbbf24', '#f87171'];
+const _LABEL_COLORS = ['#38bdf8', '#4ade80', '#ff6b35', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#84cc16', '#fbbf24', '#f87171'];
 const _escLabel = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // Build the SVG annotation overlay (boxes + labels) for a normalized shape list.
@@ -2750,7 +2753,7 @@ function splitShowImage(idx) {
   const tiles = _splitTiles;
   if (!tiles.length) {
     const stage = document.getElementById('split-stage');
-    if (stage) stage.innerHTML = '<div style="color:#6c7086">No images in this filter</div>';
+    if (stage) stage.innerHTML = '<div style="color:var(--text-muted)">No images in this filter</div>';
     const cntEl = document.getElementById('split-counter');
     if (cntEl) cntEl.textContent = '0 / 0';
     const nameEl = document.getElementById('split-cur-name');
@@ -2768,7 +2771,7 @@ function splitShowImage(idx) {
       <div style="position:relative;line-height:0;max-width:100%;max-height:74vh">
         <img src="/api/images/file/${t.id}" style="display:block;max-width:100%;max-height:74vh;width:auto;height:auto;border-radius:6px">
         ${shapesSVG(t.shapes, W, H)}
-      </div>` : `<div style="color:#6c7086">No image on disk</div>`;
+      </div>` : `<div style="color:var(--text-muted)">No image on disk</div>`;
   }
   const nameEl = document.getElementById('split-cur-name');
   if (nameEl) nameEl.textContent = t.filename;
@@ -2832,9 +2835,9 @@ async function renderSplit(el) {
   const fnToId = {};
   for (const img of imgList) fnToId[img.filename] = img.id;
 
-  const SPLIT_COLORS = { train: '#38bdf8', val: '#38bdf8', test_ok: '#38bdf8', test_ng: '#f87171' };
+  const SPLIT_COLORS = { train: '#38bdf8', val: '#fbbf24', test_ok: '#4ade80', test_ng: '#f87171' };
   const SPLIT_LABELS = { train: 'Train', val: 'Val', test_ok: 'Test OK', test_ng: 'Test NG' };
-  const LABEL_COLORS = ['#38bdf8', '#38bdf8', '#ff6b35', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#84cc16', '#fbbf24', '#f87171'];
+  const LABEL_COLORS = ['#38bdf8', '#4ade80', '#ff6b35', '#f59e0b', '#a855f7', '#ec4899', '#06b6d4', '#84cc16', '#fbbf24', '#f87171'];
   const escLabel = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   // One big tile: original image + read-only annotation overlay (boxes + labels),
@@ -2907,7 +2910,7 @@ async function renderSplit(el) {
         <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.04);
                      border:1px solid ${SPLIT_COLORS[k]}55;border-radius:8px;padding:5px 12px">
           <span class="tag" style="background:${SPLIT_COLORS[k]};color:#000">${SPLIT_LABELS[k]}</span>
-          <b style="font-size:15px;font-family:'Space Mono',monospace">${counts[k] || 0}</b>
+          <b style="font-size:15px;font-family:var(--font-mono)">${counts[k] || 0}</b>
           <span class="text-muted" style="font-size:11px">images</span>
           ${extra[k] || ''}
         </span>`).join('')}
@@ -2975,8 +2978,8 @@ async function renderSplit(el) {
               ${splitFilterChipsHTML(allTiles.length, counts)}
               <div style="flex:1;min-width:10px"></div>
               <span id="split-cur-tag"></span>
-              <span id="split-cur-name" style="font-size:12px;color:#cdd6f4;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-              <span id="split-counter" style="font-size:12px;color:#6c7086;font-family:'Space Mono',monospace"></span>
+              <span id="split-cur-name" style="font-size:12px;color:var(--text,#e2e8f0);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+              <span id="split-counter" style="font-size:12px;color:var(--muted,#94a3b8);font-family:var(--font-mono)"></span>
               <button class="btn btn-secondary btn-sm" onclick="splitPrev()">← Prev</button>
               <button class="btn btn-secondary btn-sm" onclick="splitNext()">Next →</button>
               <button class="btn btn-sm" style="background:${SPLIT_COLORS.train};color:#000;font-weight:700" onclick="splitMoveCurrent('train')">→ Move to Train</button>
@@ -3059,12 +3062,12 @@ async function renderSplit(el) {
     </div>
 
     <!-- Context menu (shared) -->
-    <div id="split-ctx-menu" style="display:none;position:fixed;z-index:9999;background:#1e1e2e;border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:4px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,0.5)">
-      <div style="padding:4px 10px 6px;font-size:11px;color:var(--text-muted)">Move selected to…</div>
-      <button onclick="moveSelectedSplit('train')"   style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#fff;cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(56,189,248,0.15)'"   onmouseleave="this.style.background='none'">Train</button>
-      <button onclick="moveSelectedSplit('val')"     style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#fff;cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(56,189,248,0.15)'" onmouseleave="this.style.background='none'">Val</button>
-      <button onclick="moveSelectedSplit('test_ok')" style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#fff;cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(56,189,248,0.15)'"  onmouseleave="this.style.background='none'">Test OK</button>
-      <button onclick="moveSelectedSplit('test_ng')" style="display:block;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:#fff;cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(248,113,113,0.15)'" onmouseleave="this.style.background='none'">Test NG</button>
+    <div id="split-ctx-menu" style="display:none;position:fixed;z-index:9999;background:var(--surface,#16213e);border:1px solid var(--border,#1f4068);border-radius:8px;padding:4px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,0.6)">
+      <div style="padding:4px 10px 6px;font-size:11px;color:var(--muted,#94a3b8)">Move selected to…</div>
+      <button onclick="moveSelectedSplit('train')"   style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:var(--text-primary,#fff);cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(56,189,248,0.16)'"   onmouseleave="this.style.background='none'"><span style="width:8px;height:8px;border-radius:50%;background:${SPLIT_COLORS.train};display:inline-block"></span>Train</button>
+      <button onclick="moveSelectedSplit('val')"     style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:var(--text-primary,#fff);cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(251,191,36,0.16)'"   onmouseleave="this.style.background='none'"><span style="width:8px;height:8px;border-radius:50%;background:${SPLIT_COLORS.val};display:inline-block"></span>Val</button>
+      <button onclick="moveSelectedSplit('test_ok')" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:var(--text-primary,#fff);cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(74,222,128,0.16)'"   onmouseleave="this.style.background='none'"><span style="width:8px;height:8px;border-radius:50%;background:${SPLIT_COLORS.test_ok};display:inline-block"></span>Test OK</button>
+      <button onclick="moveSelectedSplit('test_ng')" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 14px;background:none;border:none;color:var(--text-primary,#fff);cursor:pointer;border-radius:5px;font-size:13px" onmouseenter="this.style.background='rgba(248,113,113,0.16)'"  onmouseleave="this.style.background='none'"><span style="width:8px;height:8px;border-radius:50%;background:${SPLIT_COLORS.test_ng};display:inline-block"></span>Test NG</button>
     </div>`;
 
   // Restore mode
@@ -3844,41 +3847,37 @@ function _exportModal() {
     el.id = 'vf-export-modal';
     el.innerHTML = `
 <div id="vf-export-backdrop" style="
-  position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9998;display:flex;
+  position:fixed;inset:0;background:rgba(9,12,18,0.78);backdrop-filter:blur(4px);z-index:9998;display:flex;
   align-items:center;justify-content:center;">
-  <div style="background:#1e1e2e;border:1px solid #44475a;border-radius:10px;
-    padding:28px 32px;min-width:380px;max-width:500px;z-index:9999;color:#cdd6f4;
-    font-family:monospace;">
-    <div id="vf-exp-phase" style="font-size:1rem;margin-bottom:14px;color:#89b4fa;font-weight:600;">
+  <div style="background:var(--surface,#16213e);border:1px solid var(--border,#1f4068);border-radius:8px;
+    padding:24px 28px;min-width:400px;max-width:520px;z-index:9999;color:var(--text,#e2e8f0);
+    font-family:var(--font-family);box-shadow:0 20px 60px rgba(0,0,0,0.65);">
+    <div id="vf-exp-phase" style="font-size:14px;margin-bottom:14px;color:var(--info,#38bdf8);font-weight:700;text-transform:uppercase;letter-spacing:0.4px;">
       Preparing export…
     </div>
     <!-- progress section -->
     <div id="vf-exp-progress-section">
-      <div style="background:#313244;border-radius:6px;height:18px;overflow:hidden;margin-bottom:8px;">
-        <div id="vf-exp-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#89b4fa,#cba6f7);
-          transition:width .3s ease;border-radius:6px;"></div>
+      <div style="background:var(--panel,#11131a);border:1px solid var(--border-dark,#0f3460);border-radius:4px;height:12px;overflow:hidden;margin-bottom:10px;">
+        <div id="vf-exp-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#38bdf8);
+          transition:width .3s ease;border-radius:3px;"></div>
       </div>
-      <div style="display:flex;justify-content:space-between;font-size:.8rem;color:#a6adc8;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted,#94a3b8);font-family:var(--font-mono);">
         <span id="vf-exp-step">Starting…</span>
-        <span id="vf-exp-pct">0%</span>
+        <span id="vf-exp-pct" style="color:var(--text-primary,#fff);font-weight:700;">0%</span>
       </div>
     </div>
     <!-- result section (hidden until done) -->
     <div id="vf-exp-result" style="display:none;margin-top:8px;">
-      <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
         <tbody id="vf-exp-table"></tbody>
       </table>
-      <div style="margin-top:14px;background:#16213e;border-radius:6px;padding:10px;font-size:.78rem;color:#a6adc8;">
-        <div style="color:#f38ba8;margin-bottom:4px;font-weight:600;">Verify after transfer (Windows)</div>
-        <code id="vf-exp-cmd" style="color:#a6e3a1;word-break:break-all;"></code>
+      <div style="margin-top:14px;background:var(--panel,#11131a);border:1px solid var(--border,#1f4068);border-radius:6px;padding:10px;font-size:11px;color:var(--muted,#94a3b8);">
+        <div style="color:var(--warning,#fbbf24);margin-bottom:4px;font-weight:700;text-transform:uppercase;letter-spacing:0.3px;">Verify after transfer (Windows)</div>
+        <code id="vf-exp-cmd" style="color:var(--success,#4ade80);font-family:var(--font-mono);word-break:break-all;"></code>
       </div>
-      <div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;">
-        <button onclick="_copyExportMD5()" style="
-          padding:6px 14px;background:#313244;color:#cdd6f4;border:1px solid #45475a;
-          border-radius:6px;cursor:pointer;font-size:.85rem;">Copy MD5</button>
-        <button onclick="_closeExportModal()" style="
-          padding:6px 14px;background:#89b4fa;color:#1e1e2e;border:none;
-          border-radius:6px;cursor:pointer;font-size:.85rem;font-weight:600;">Close</button>
+      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn btn-secondary btn-sm" onclick="_copyExportMD5()">Copy MD5</button>
+        <button class="btn btn-primary btn-sm" onclick="_closeExportModal()">Close</button>
       </div>
     </div>
   </div>
@@ -3916,23 +3915,17 @@ async function exportProject(id, currentName) {
       dlg = document.createElement('div');
       dlg.id = 'vf-exp-rename-dlg';
       dlg.innerHTML = `
-<div style="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10000;display:flex;
+<div style="position:fixed;inset:0;background:rgba(9,12,18,0.78);backdrop-filter:blur(4px);z-index:10000;display:flex;
   align-items:center;justify-content:center;">
-  <div style="background:#1e1e2e;border:1px solid #44475a;border-radius:10px;
-    padding:24px 28px;min-width:340px;color:#cdd6f4;font-family:monospace;">
-    <div style="font-weight:600;color:#89b4fa;margin-bottom:14px;">Export Project</div>
-    <label style="font-size:.82rem;color:#a6adc8;">Project name in export</label>
-    <input id="vf-exp-rename-input" type="text" style="
-      display:block;width:100%;margin-top:6px;padding:7px 10px;
-      background:#313244;border:1px solid #45475a;border-radius:6px;
-      color:#cdd6f4;font-size:.9rem;box-sizing:border-box;" />
-    <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:10px;">
-      <button id="vf-exp-rename-cancel" style="
-        padding:6px 14px;background:#313244;color:#cdd6f4;border:1px solid #45475a;
-        border-radius:6px;cursor:pointer;font-size:.85rem;">Cancel</button>
-      <button id="vf-exp-rename-ok" style="
-        padding:6px 18px;background:#89b4fa;color:#1e1e2e;border:none;
-        border-radius:6px;cursor:pointer;font-size:.85rem;font-weight:600;">Export</button>
+  <div style="background:var(--surface,#16213e);border:1px solid var(--border,#1f4068);border-radius:8px;
+    padding:22px 26px;min-width:360px;color:var(--text,#e2e8f0);font-family:var(--font-family);
+    box-shadow:0 20px 60px rgba(0,0,0,0.65);">
+    <div style="font-size:14px;font-weight:700;color:var(--text-primary,#fff);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:14px;">Export Project</div>
+    <label class="form-label">Project name in export</label>
+    <input id="vf-exp-rename-input" type="text" class="form-input" style="margin-top:4px;" />
+    <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:8px;">
+      <button id="vf-exp-rename-cancel" class="btn btn-secondary btn-sm">Cancel</button>
+      <button id="vf-exp-rename-ok" class="btn btn-primary btn-sm">Export</button>
     </div>
   </div>
 </div>`;
@@ -3989,11 +3982,11 @@ async function exportProject(id, currentName) {
           ['File',    d.filename],
           ['Images',  `${d.image_count} / ${d.total_count} exported`],
           ['Size',    _fmtBytes(d.zip_size)],
-          ['MD5',     `<span style="color:#a6e3a1;word-break:break-all;">${d.md5}</span>`],
+          ['MD5',     `<span style="color:var(--success,#4ade80);font-family:var(--font-mono);word-break:break-all;">${d.md5}</span>`],
         ];
         document.getElementById('vf-exp-table').innerHTML = rows.map(([k,v]) =>
-          `<tr><td style="color:#6c7086;padding:3px 8px 3px 0;white-space:nowrap;">${k}</td>
-               <td style="padding:3px 0;">${v}</td></tr>`
+          `<tr><td style="color:var(--muted,#94a3b8);padding:4px 10px 4px 0;white-space:nowrap;">${k}</td>
+               <td style="padding:4px 0;color:var(--text,#e2e8f0);">${v}</td></tr>`
         ).join('');
         document.getElementById('vf-exp-cmd').textContent =
           `certutil -hashfile "${d.filename}" MD5`;
@@ -4062,35 +4055,33 @@ function _importModal() {
     el = document.createElement('div');
     el.id = 'vf-import-modal';
     el.innerHTML = `
-<div style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9998;display:flex;
+<div style="position:fixed;inset:0;background:rgba(9,12,18,0.78);backdrop-filter:blur(4px);z-index:9998;display:flex;
   align-items:center;justify-content:center;">
-  <div style="background:#1e1e2e;border:1px solid #44475a;border-radius:10px;
-    padding:28px 32px;min-width:380px;max-width:500px;z-index:9999;color:#cdd6f4;
-    font-family:monospace;">
-    <div id="vf-imp-phase" style="font-size:1rem;margin-bottom:14px;color:#89b4fa;font-weight:600;">
+  <div style="background:var(--surface,#16213e);border:1px solid var(--border,#1f4068);border-radius:8px;
+    padding:24px 28px;min-width:400px;max-width:520px;z-index:9999;color:var(--text,#e2e8f0);
+    font-family:var(--font-family);box-shadow:0 20px 60px rgba(0,0,0,0.65);">
+    <div id="vf-imp-phase" style="font-size:14px;margin-bottom:14px;color:var(--info,#38bdf8);font-weight:700;text-transform:uppercase;letter-spacing:0.4px;">
       Importing project…
     </div>
     <div id="vf-imp-progress-section">
-      <div style="background:#313244;border-radius:6px;height:18px;overflow:hidden;margin-bottom:8px;">
-        <div id="vf-imp-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#a6e3a1,#89b4fa);
-          transition:width .3s ease;border-radius:6px;"></div>
+      <div style="background:var(--panel,#11131a);border:1px solid var(--border-dark,#0f3460);border-radius:4px;height:12px;overflow:hidden;margin-bottom:10px;">
+        <div id="vf-imp-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#4ade80);
+          transition:width .3s ease;border-radius:3px;"></div>
       </div>
-      <div style="display:flex;justify-content:space-between;font-size:.8rem;color:#a6adc8;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted,#94a3b8);font-family:var(--font-mono);">
         <span id="vf-imp-step">Starting…</span>
-        <span id="vf-imp-pct">0%</span>
+        <span id="vf-imp-pct" style="color:var(--text-primary,#fff);font-weight:700;">0%</span>
       </div>
     </div>
     <div id="vf-imp-result" style="display:none;margin-top:8px;">
-      <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
         <tbody id="vf-imp-table"></tbody>
       </table>
       <div id="vf-imp-warn" style="display:none;margin-top:10px;padding:10px;
-        background:#2a1a1a;border:1px solid #f38ba8;border-radius:6px;
-        color:#f38ba8;font-size:.8rem;"></div>
-      <div style="margin-top:14px;display:flex;justify-content:flex-end;">
-        <button id="vf-imp-close-btn" onclick="_closeImportModal()" style="
-          padding:6px 18px;background:#a6e3a1;color:#1e1e2e;border:none;
-          border-radius:6px;cursor:pointer;font-size:.85rem;font-weight:600;">Go to Project</button>
+        background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.35);border-radius:6px;
+        color:var(--error,#f87171);font-size:12px;"></div>
+      <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+        <button id="vf-imp-close-btn" class="btn btn-primary btn-sm" onclick="_closeImportModal()">Go to Project</button>
       </div>
     </div>
   </div>
@@ -4173,8 +4164,8 @@ async function onImportProjectFile(event) {
             ['Labels', (d.labels || []).join(', ') || '—'],
           ];
           document.getElementById('vf-imp-table').innerHTML = rows.map(([k, v]) =>
-            `<tr><td style="color:#6c7086;padding:3px 8px 3px 0;white-space:nowrap;">${k}</td>
-                 <td style="padding:3px 0;">${v}</td></tr>`
+            `<tr><td style="color:var(--muted,#94a3b8);padding:4px 10px 4px 0;white-space:nowrap;">${k}</td>
+                 <td style="padding:4px 0;color:var(--text,#e2e8f0);">${v}</td></tr>`
           ).join('');
 
           if (d.images_corrupt > 0) {
@@ -4235,45 +4226,45 @@ async function openPiPicker(pid) {
   if (m) m.remove();
   m = document.createElement('div');
   m.id = 'vf-pi-modal';
-  m.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.6);' +
+  m.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(9,12,18,0.78);backdrop-filter:blur(4px);' +
     'display:flex;align-items:center;justify-content:center';
   m.innerHTML = `
-    <div style="background:#1e1e2e;border:1px solid rgba(255,255,255,0.1);border-radius:10px;
-                width:1180px;max-width:96vw;height:86vh;color:#cdd6f4;
-                font-family:'DM Sans',sans-serif;display:flex;flex-direction:column">
-      <div style="padding:16px 18px 10px">
-        <div style="font-size:16px;font-weight:700;margin-bottom:8px">Pi Images (SFTP) — ${_esc(name)}
-          <span style="font-size:12px;font-weight:400;color:#9399b2">${_esc(host)}</span></div>
+    <div style="background:var(--surface,#16213e);border:1px solid var(--border,#1f4068);border-radius:8px;
+                width:1180px;max-width:96vw;height:86vh;color:var(--text,#e2e8f0);
+                font-family:var(--font-family);display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.65)">
+      <div style="padding:16px 18px 10px;background:var(--panel,#11131a);border-bottom:1px solid var(--border,#1f4068);border-radius:8px 8px 0 0">
+        <div style="font-size:14px;font-weight:700;color:var(--text-primary,#fff);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:10px">Pi Images (SFTP) — ${_esc(name)}
+          <span style="font-size:12px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted,#94a3b8);margin-left:6px">${_esc(host)}</span></div>
         <div style="display:flex;gap:6px;align-items:center">
           <button class="btn btn-secondary btn-sm" onclick="piLoad('')" title="Home folder">Home</button>
-          <button class="btn btn-secondary btn-sm" id="pi-up" onclick="piLoad(_pi.parent)" title="Up one level">⬆</button>
+          <button class="btn btn-secondary btn-sm" id="pi-up" onclick="piLoad(_pi.parent)" title="Up one level">Up</button>
           <input id="pi-dir" value="${_esc(_pi.dir)}" placeholder="/home/pi/captures"
                  onkeydown="if(event.key==='Enter')piLoad()"
-                 style="flex:1;padding:8px 10px;background:#11111b;border:1px solid rgba(255,255,255,0.12);
-                        border-radius:6px;color:#cdd6f4;font-size:13px">
-          <button class="btn btn-secondary btn-sm" onclick="piLoad()">↻ Load</button>
+                 style="flex:1;padding:7px 10px;background:var(--bg-input,#0f3460);border:1px solid var(--border,#1f4068);
+                        border-radius:6px;color:var(--text-primary,#fff);font-size:13px;font-family:var(--font-mono)">
+          <button class="btn btn-secondary btn-sm" onclick="piLoad()">Load</button>
           <button class="btn btn-secondary btn-sm" id="pi-save-folder" onclick="piSaveFolder()"
                   title="Save this folder as a shortcut">Save folder</button>
         </div>
         <div id="pi-folders" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
       </div>
-      <div style="display:flex;flex:1;min-height:0;gap:12px;padding:6px 18px 0">
+      <div style="display:flex;flex:1;min-height:0;gap:12px;padding:10px 18px 0">
         <div style="width:420px;display:flex;flex-direction:column;min-height:0">
           <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
             <button class="btn btn-secondary btn-sm" onclick="piSelectAll(true)">Select all</button>
             <button class="btn btn-secondary btn-sm" onclick="piSelectAll(false)">Clear</button>
             <button class="btn btn-secondary btn-sm" onclick="_pi.sel.clear();piRender()"
                     title="Clear the selection in every folder">Clear all</button>
-            <span id="pi-count" style="font-size:12px;color:#9399b2;margin-left:auto"></span>
+            <span id="pi-count" style="font-size:12px;color:var(--muted,#94a3b8);margin-left:auto"></span>
           </div>
           <div id="pi-grid" style="flex:1;overflow-y:auto;display:grid;
                grid-template-columns:repeat(auto-fill,minmax(120px,1fr));grid-auto-rows:max-content;gap:8px;
                align-content:start;padding-right:4px"></div>
         </div>
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;
-                    background:#11111b;border:1px solid rgba(255,255,255,0.08);border-radius:8px">
-          <div id="pi-big-name" style="font-size:12px;color:#9399b2;padding:8px 12px;
-               border-bottom:1px solid rgba(255,255,255,0.06);white-space:nowrap;
+                    background:var(--panel,#11131a);border:1px solid var(--border,#1f4068);border-radius:8px">
+          <div id="pi-big-name" style="font-size:12px;color:var(--muted,#94a3b8);padding:8px 12px;
+               border-bottom:1px solid var(--border-dark,#0f3460);white-space:nowrap;
                overflow:hidden;text-overflow:ellipsis">select an image</div>
           <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px">
             <img id="pi-big" style="max-width:100%;max-height:100%;object-fit:contain;display:none">
@@ -4282,18 +4273,18 @@ async function openPiPicker(pid) {
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:14px 18px">
         <div style="margin-right:auto;flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
-          <span id="pi-msg" style="font-size:12px;color:#9399b2"></span>
+          <span id="pi-msg" style="font-size:12px;color:var(--muted,#94a3b8)"></span>
           <div id="pi-progress" style="display:none;align-items:center;gap:8px">
-            <div style="flex:1;max-width:520px;height:8px;background:#11111b;border-radius:4px;overflow:hidden;
-                        border:1px solid rgba(255,255,255,0.08)">
-              <div id="pi-progress-bar" style="height:100%;width:0%;background:var(--accent,#38bdf8);
+            <div style="flex:1;max-width:520px;height:8px;background:var(--panel,#11131a);border-radius:4px;overflow:hidden;
+                        border:1px solid var(--border-dark,#0f3460)">
+              <div id="pi-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#38bdf8);
                    transition:width .2s"></div>
             </div>
-            <span id="pi-progress-pct" style="font-size:12px;color:#cdd6f4;min-width:38px">0%</span>
+            <span id="pi-progress-pct" style="font-size:12px;color:var(--text-primary,#fff);font-family:var(--font-mono);min-width:38px">0%</span>
           </div>
         </div>
         <button class="btn btn-secondary btn-sm" onclick="document.getElementById('vf-pi-modal').remove()">Close</button>
-        <button class="btn btn-primary btn-sm" id="pi-import" onclick="piImport()">⬇ Import selected</button>
+        <button class="btn btn-primary btn-sm" id="pi-import" onclick="piImport()">Import selected</button>
       </div>
     </div>`;
   document.body.appendChild(m);
@@ -4308,13 +4299,13 @@ function piRenderFolders() {
   box.innerHTML = _pi.folders.length ? _pi.folders.map((f, i) => {
     const on = f === _pi.dir;
     return `<span title="${_esc(f)}" style="display:inline-flex;align-items:center;border-radius:14px;
-        font-size:12px;background:${on ? 'rgba(56,189,248,0.25)' : '#11111b'};
-        border:1px solid ${on ? 'var(--accent,#38bdf8)' : 'rgba(255,255,255,0.12)'}">
+        font-size:12px;background:${on ? 'rgba(56,189,248,0.22)' : 'var(--surface,#16213e)'};
+        border:1px solid ${on ? 'var(--info,#38bdf8)' : 'var(--border,#1f4068)'}">
       <span onclick="piLoad(_pi.folders[${i}])" style="cursor:pointer;padding:4px 4px 4px 10px">${_esc(f)}</span>
       <span onclick="piRemoveFolder(${i})" title="Remove shortcut"
-            style="cursor:pointer;padding:4px 10px 4px 4px;color:#9399b2">&times;</span>
+            style="cursor:pointer;padding:4px 10px 4px 4px;color:var(--muted,#94a3b8)">&times;</span>
     </span>`;
-  }).join('') : '<span style="font-size:11px;color:#6c7086">No saved folders — open one and press Save folder.</span>';
+  }).join('') : '<span style="font-size:11px;color:var(--text-muted,#6c7a9c)">No saved folders — open one and press Save folder.</span>';
   const btn = document.getElementById('pi-save-folder');
   if (btn) btn.disabled = !_pi.dir || _pi.folders.includes(_pi.dir);
 }
@@ -4342,7 +4333,7 @@ async function piLoad(dir) {
   if (dir === undefined) dir = document.getElementById('pi-dir')?.value.trim() || '';
   if (dir === null) return;
   const grid = document.getElementById('pi-grid');
-  grid.innerHTML = '<div style="color:#9399b2;font-size:12px">Connecting…</div>';
+  grid.innerHTML = '<div style="color:var(--muted,#94a3b8);font-size:12px">Connecting…</div>';
   try {
     const d = await API.get(`/api/images/pi/browse/${_pi.pid}?path=${encodeURIComponent(dir)}`);
     _pi.dir = d.current;
@@ -4356,29 +4347,29 @@ async function piLoad(dir) {
     // Remember the folder so the next visit opens here.
     API.patch(`/api/projects/${_pi.pid}`, { pi_images_dir: d.current }).catch(() => {});
   } catch (e) {
-    grid.innerHTML = `<div style="color:#f38ba8;font-size:12px">${_esc(e.message)}</div>`;
+    grid.innerHTML = `<div style="color:var(--error,#f87171);font-size:12px">${_esc(e.message)}</div>`;
   }
 }
 
 function piRender() {
   const grid = document.getElementById('pi-grid');
   const folders = _pi.dirs.map((d, i) => `<div onclick="piLoad(_pi.dirs[${i}].path)" title="${_esc(d.name)}"
-      style="cursor:pointer;border-radius:6px;background:#16213e;text-align:center;padding:14px 4px 6px">
+      style="cursor:pointer;border-radius:6px;background:var(--panel,#11131a);border:1px solid var(--border-dark,#0f3460);text-align:center;padding:14px 4px 6px">
       <div style="font-size:13px;font-weight:700;color:#38bdf8;font-family:var(--font-mono);line-height:2.4">[DIR]</div>
-      <div style="font-size:10px;color:#9399b2;margin-top:6px;white-space:nowrap;
+      <div style="font-size:10px;color:var(--muted,#94a3b8);margin-top:6px;white-space:nowrap;
                   overflow:hidden;text-overflow:ellipsis">${_esc(d.name)}</div>
     </div>`).join('');
   if (!_pi.files.length && !_pi.dirs.length) {
-    grid.innerHTML = '<div style="color:#6c7086;font-size:12px">Empty folder.</div>';
+    grid.innerHTML = '<div style="color:var(--text-muted,#6c7a9c);font-size:12px">Empty folder.</div>';
   } else {
     grid.innerHTML = folders + _pi.files.map((f, i) => {
       const on = _pi.sel.has(f.path);
       return `<div onclick="piToggle(${i})" title="${_esc(f.name)}"
-              style="cursor:pointer;border:2px solid ${on ? 'var(--accent,#38bdf8)' : 'transparent'};
-                     border-radius:6px;overflow:hidden;background:#16213e;position:relative">
+              style="cursor:pointer;border:2px solid ${on ? 'var(--accent,#e94560)' : 'transparent'};
+                     border-radius:6px;overflow:hidden;background:var(--panel,#11131a);position:relative">
         <img src="/api/images/pi/file/${_pi.pid}?w=200&path=${encodeURIComponent(f.path)}&t=${f.mtime || 0}"
              loading="lazy" style="width:100%;height:84px;object-fit:cover;display:block">
-        <div style="font-size:10px;color:#9399b2;padding:3px 4px;white-space:nowrap;
+        <div style="font-size:10px;color:var(--muted,#94a3b8);padding:3px 4px;white-space:nowrap;
                     overflow:hidden;text-overflow:ellipsis">${_esc(f.name)}</div>
         ${on ? '<div style="position:absolute;top:3px;right:4px;font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px;background:#e94560;color:#fff">SEL</div>' : ''}
       </div>`;
@@ -4440,45 +4431,46 @@ async function piImport() {
   }
   const failed = paths.length - ok;
   if (msg) msg.innerHTML = failed
-    ? `<span style="color:#f38ba8">${ok} imported · ${failed} failed (still selected — retry) — ${_esc(lastErr)}</span>`
-    : `<span style="color:#86efac">imported ${ok} image(s)</span>`;
+    ? `<span style="color:var(--error,#f87171)">${ok} imported · ${failed} failed (still selected — retry) — ${_esc(lastErr)}</span>`
+    : `<span style="color:var(--success,#4ade80)">imported ${ok} image(s)</span>`;
   piRender();
-  if (btn) { btn.disabled = false; btn.textContent = '⬇ Import selected'; }
+  if (btn) { btn.disabled = false; btn.textContent = 'Import selected'; }
   if (ok && State.activeProjectId === _pi.pid) navigate('images');
 }
 
 function openFolderImportModal() {
   const inp = `width:100%;box-sizing:border-box;margin:4px 0 12px;padding:8px 10px;
-    background:#11111b;border:1px solid rgba(255,255,255,0.12);border-radius:6px;
-    color:#cdd6f4;font-size:13px;font-family:'DM Sans',sans-serif`;
+    background:var(--bg-input,#0f3460);border:1px solid var(--border,#1f4068);border-radius:6px;
+    color:var(--text-primary,#fff);font-size:13px;font-family:var(--font-family)`;
   let m = document.getElementById('vf-folder-modal');
   if (m) { m.style.display = 'flex'; return; }
   m = document.createElement('div');
   m.id = 'vf-folder-modal';
-  m.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.6);' +
+  m.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(9,12,18,0.78);backdrop-filter:blur(4px);' +
     'display:flex;align-items:center;justify-content:center';
   m.innerHTML = `
-    <div style="background:#1e1e2e;border:1px solid rgba(255,255,255,0.1);border-radius:10px;
-                padding:22px;width:560px;max-width:92vw;color:#cdd6f4;font-family:'DM Sans',sans-serif">
-      <div style="font-size:16px;font-weight:700;margin-bottom:4px">Import from Folder</div>
-      <div style="font-size:12px;color:#9399b2;margin-bottom:16px">
+    <div style="background:var(--surface,#16213e);border:1px solid var(--border,#1f4068);border-radius:8px;
+                padding:22px;width:560px;max-width:92vw;color:var(--text,#e2e8f0);font-family:var(--font-family);
+                box-shadow:0 20px 60px rgba(0,0,0,0.65)">
+      <div style="font-size:14px;font-weight:700;color:var(--text-primary,#fff);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:6px">Import from Folder</div>
+      <div style="font-size:12px;color:var(--muted,#94a3b8);margin-bottom:16px">
         Point to a folder on <b>this machine</b> holding images and (optionally) LabelMe
         annotations. Files are copied into a new project — nothing is uploaded.</div>
-      <label style="font-size:12px;color:#9399b2">Images folder *</label>
+      <label style="font-size:12px;color:var(--muted,#94a3b8)">Images folder *</label>
       <div style="display:flex;gap:6px;align-items:stretch;margin:4px 0 12px">
         <input id="fi-images" placeholder="D:\\visionforge\\test_import\\images\\2" style="${inp};margin:0">
         <button class="btn btn-secondary btn-sm" style="white-space:nowrap" onclick="openDirPicker('fi-images')">Browse</button>
       </div>
-      <label style="font-size:12px;color:#9399b2">Annotations folder (optional)</label>
+      <label style="font-size:12px;color:var(--muted,#94a3b8)">Annotations folder (optional)</label>
       <div style="display:flex;gap:6px;align-items:stretch;margin:4px 0 12px">
         <input id="fi-ann" placeholder="D:\\visionforge\\test_import\\annotations\\2" style="${inp};margin:0">
         <button class="btn btn-secondary btn-sm" style="white-space:nowrap" onclick="openDirPicker('fi-ann')">Browse</button>
       </div>
-      <label style="font-size:12px;color:#9399b2">Project name *</label>
+      <label style="font-size:12px;color:var(--muted,#94a3b8)">Project name *</label>
       <input id="fi-name" placeholder="My Project" style="${inp}">
-      <label style="font-size:12px;color:#9399b2">Labels (comma-separated — optional, else read from _labels.txt)</label>
+      <label style="font-size:12px;color:var(--muted,#94a3b8)">Labels (comma-separated — optional, else read from _labels.txt)</label>
       <input id="fi-labels" placeholder="cat, dog, ng" style="${inp}">
-      <div id="fi-err" style="color:#f38ba8;font-size:12px;margin:2px 0 6px;display:none"></div>
+      <div id="fi-err" style="color:var(--error,#f87171);font-size:12px;margin:2px 0 6px;display:none"></div>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
         <button class="btn btn-secondary btn-sm" onclick="document.getElementById('vf-folder-modal').remove()">Cancel</button>
         <button class="btn btn-primary btn-sm" id="fi-start" onclick="startFolderImport()">Start Import</button>
@@ -4511,23 +4503,23 @@ function _openDirPickerUI(seed) {
   if (!p) {
     p = document.createElement('div');
     p.id = 'vf-dir-picker';
-    p.style.cssText = 'position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,0.6);' +
+    p.style.cssText = 'position:fixed;inset:0;z-index:10001;background:rgba(9,12,18,0.78);backdrop-filter:blur(4px);' +
       'display:flex;align-items:center;justify-content:center';
     p.innerHTML = `
-      <div style="background:#1e1e2e;border:1px solid rgba(255,255,255,0.1);border-radius:10px;
-                  width:560px;max-width:92vw;color:#cdd6f4;font-family:'DM Sans',sans-serif;
-                  display:flex;flex-direction:column;max-height:80vh">
-        <div style="padding:16px 18px 10px">
-          <div style="font-size:15px;font-weight:700;margin-bottom:8px">Select folder</div>
+      <div style="background:var(--surface,#16213e);border:1px solid var(--border,#1f4068);border-radius:8px;
+                  width:560px;max-width:92vw;color:var(--text,#e2e8f0);font-family:var(--font-family);
+                  display:flex;flex-direction:column;max-height:80vh;box-shadow:0 20px 60px rgba(0,0,0,0.65)">
+        <div style="padding:14px 18px 10px;background:var(--panel,#11131a);border-bottom:1px solid var(--border,#1f4068);border-radius:8px 8px 0 0">
+          <div style="font-size:14px;font-weight:700;color:var(--text-primary,#fff);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:8px">Select folder</div>
           <div style="display:flex;gap:6px;align-items:center">
-            <button class="btn btn-secondary btn-sm" onclick="_fsUp()" title="Up one level">⬆</button>
-            <div id="vf-dir-path" style="flex:1;font-size:12px;color:#a6adc8;background:#11111b;
-                 border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:7px 10px;
+            <button class="btn btn-secondary btn-sm" onclick="_fsUp()" title="Up one level">Up</button>
+            <div id="vf-dir-path" style="flex:1;font-size:12px;color:var(--text,#e2e8f0);background:var(--bg-input,#0f3460);
+                 border:1px solid var(--border,#1f4068);border-radius:6px;padding:7px 10px;font-family:var(--font-mono);
                  overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
           </div>
         </div>
-        <div id="vf-dir-list" style="flex:1;overflow-y:auto;padding:0 18px;min-height:200px"></div>
-        <div id="vf-dir-info" style="font-size:11px;color:#6c7086;padding:6px 18px 0"></div>
+        <div id="vf-dir-list" style="flex:1;overflow-y:auto;padding:8px 18px 0;min-height:200px"></div>
+        <div id="vf-dir-info" style="font-size:11px;color:var(--muted,#94a3b8);padding:6px 18px 0"></div>
         <div style="display:flex;gap:8px;justify-content:flex-end;padding:14px 18px">
           <button class="btn btn-secondary btn-sm" onclick="document.getElementById('vf-dir-picker').remove()">Cancel</button>
           <button class="btn btn-primary btn-sm" onclick="_fsSelect()">Select This Folder</button>
@@ -4550,21 +4542,21 @@ async function _fsBrowse(path) {
     document.getElementById('vf-dir-path').textContent = _fsCurrent || '(drives)';
     const list = document.getElementById('vf-dir-list');
     if (!d.dirs.length) {
-      list.innerHTML = `<div style="color:#6c7086;padding:14px 2px;font-size:13px">No sub-folders here.</div>`;
+      list.innerHTML = `<div style="color:var(--text-muted,#6c7a9c);padding:14px 2px;font-size:13px">No sub-folders here.</div>`;
     } else {
       list.innerHTML = d.dirs.map(x =>
         `<div onclick="_fsBrowse('${x.path.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')"
               style="padding:8px 10px;border-radius:6px;cursor:pointer;font-size:13px;display:flex;gap:8px"
-              onmouseover="this.style.background='rgba(255,255,255,0.06)'"
+              onmouseover="this.style.background='var(--bg-hover,#1f4068)'"
               onmouseout="this.style.background='none'">
-           <span>${x.path.match(/^[A-Za-z]:\\?$/) ? '[DRV]' : '[DIR]'}</span><span>${x.name}</span></div>`
+           <span style="color:var(--info,#38bdf8);font-family:var(--font-mono);font-size:11px;font-weight:700">${x.path.match(/^[A-Za-z]:\\?$/) ? '[DRV]' : '[DIR]'}</span><span>${x.name}</span></div>`
       ).join('');
     }
     const info = document.getElementById('vf-dir-info');
     info.textContent = (d.image_count > 0) ? `${d.image_count} image(s) in this folder` : '';
   } catch (e) {
     document.getElementById('vf-dir-list').innerHTML =
-      `<div style="color:#f38ba8;padding:14px 2px;font-size:13px">${e.message}</div>`;
+      `<div style="color:var(--error,#f87171);padding:14px 2px;font-size:13px">${e.message}</div>`;
   }
 }
 
@@ -4650,8 +4642,8 @@ function _streamImport(url) {
           ['Labels', (d.labels || []).join(', ') || '—'],
         ];
         document.getElementById('vf-imp-table').innerHTML = rows.map(([k, v]) =>
-          `<tr><td style="color:#6c7086;padding:3px 8px 3px 0;white-space:nowrap;">${k}</td>
-               <td style="padding:3px 0;">${v}</td></tr>`).join('');
+          `<tr><td style="color:var(--muted,#94a3b8);padding:4px 10px 4px 0;white-space:nowrap;">${k}</td>
+               <td style="padding:4px 0;color:var(--text,#e2e8f0);">${v}</td></tr>`).join('');
         if (d.images_corrupt > 0) {
           const w = document.getElementById('vf-imp-warn');
           w.style.display = '';
@@ -4847,15 +4839,15 @@ async function testPiConnection(pid) {
     if (out) {
       if (r.ok) {
         const where = `home ${r.cwd || ''}`;
-        out.style.color = '#86efac';
+        out.style.color = 'var(--success,#4ade80)';
         out.textContent = `connected in ${r.ms} ms — ${where}`;
       } else {
-        out.style.color = '#f38ba8';
+        out.style.color = 'var(--error,#f87171)';
         out.textContent = `${r.error}`;
       }
     }
   } catch (e) {
-    if (out) { out.style.color = '#f38ba8'; out.textContent = `${e.message}`; }
+    if (out) { out.style.color = 'var(--error,#f87171)'; out.textContent = `${e.message}`; }
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Test connection'; }
   }
@@ -5203,7 +5195,7 @@ async function _renderBrowser(path) {
                            border-bottom:1px solid rgba(255,255,255,0.05)"
                     onmouseenter="this.style.background='rgba(255,255,255,0.04)'"
                     onmouseleave="this.style.background=''">
-                 <span>⬆</span><span>.. (up)</span>
+                 <span>↑</span><span>.. (up)</span>
                </div>`;
     }
     for (const d of data.dirs) {

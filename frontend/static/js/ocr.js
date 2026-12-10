@@ -171,7 +171,7 @@ function _ocrReportHtml(r) {
                     border-radius:6px;padding:9px;margin-bottom:8px;font-size:11px">
           <strong style="color:#f87171">${oov.length} character(s) outside the charset.</strong>
           PaddleOCR silently drops these, so the model can never learn them:
-          <div style="margin-top:5px;font-family:'Space Mono',monospace">
+          <div style="margin-top:5px;font-family:var(--font-mono)">
             ${oov.map(o => `<span class="tag muted">${_esc(o.char)} ×${o.count}</span>`).join(' ')}
           </div>
         </div>` : ''}
@@ -239,7 +239,7 @@ async function renderOcrSplit(el) {
         <div style="background:var(--panel2,rgba(255,255,255,0.03));border-radius:6px;padding:6px">
           <img src="/api/ocr/crop/${pid}?path=${encodeURIComponent(r.crop)}" loading="lazy"
                style="width:100%;background:#fff;border-radius:3px;display:block">
-          <div style="font-family:'Space Mono',monospace;font-size:11px;margin-top:5px;
+          <div style="font-family:var(--font-mono);font-size:11px;margin-top:5px;
                       word-break:break-all">${_esc(r.transcription)}</div>
         </div>`).join('')}
     </div>` : '<div class="empty-state">empty</div>';
@@ -249,14 +249,14 @@ async function renderOcrSplit(el) {
     <div class="section-gap"></div>
     <div class="card">
       <div class="card-header">
-        <span class="card-title">Train — ${info.train.length} crops</span>
+        <span class="card-title" style="display:inline-flex;align-items:center;gap:8px"><span class="tag" style="background:#38bdf8;color:#000">Train</span> ${info.train.length} crops</span>
       </div>
       <div class="card-body">${grid(info.train)}</div>
     </div>
     <div class="section-gap"></div>
     <div class="card">
       <div class="card-header">
-        <span class="card-title">Val — ${info.val.length} crops</span>
+        <span class="card-title" style="display:inline-flex;align-items:center;gap:8px"><span class="tag" style="background:#fbbf24;color:#000">Val</span> ${info.val.length} crops</span>
       </div>
       <div class="card-body">${grid(info.val)}</div>
     </div>`;
@@ -1011,8 +1011,8 @@ async function evaluateOcr(runId) {
       <table class="table"><thead><tr><th>Expected</th><th>Predicted</th><th>Conf</th></tr></thead>
         <tbody>${r.samples.slice(0, 20).map(s => `
           <tr style="${s.correct ? '' : 'background:rgba(239,68,68,0.08)'}">
-            <td style="font-family:'Space Mono',monospace">${_esc(s.expected)}</td>
-            <td style="font-family:'Space Mono',monospace">${_esc(s.predicted)}</td>
+            <td style="font-family:var(--font-mono)">${_esc(s.expected)}</td>
+            <td style="font-family:var(--font-mono)">${_esc(s.predicted)}</td>
             <td>${s.confidence}</td>
           </tr>`).join('')}</tbody>
       </table>`;
@@ -1057,8 +1057,8 @@ async function renderOcrExport(el) {
             Download the selected run's artifacts (export first for the model):
           </div>
           <div style="display:flex;gap:8px">
-            <button class="btn btn-secondary" onclick="_ocrDownload('onnx')">⬇ Model (.onnx)</button>
-            <button class="btn btn-secondary" onclick="_ocrDownload('dict')">⬇ dict.txt</button>
+            <button class="btn btn-secondary" onclick="_ocrDownload('onnx')">↓ Model (.onnx)</button>
+            <button class="btn btn-secondary" onclick="_ocrDownload('dict')">↓ dict.txt</button>
           </div>
         </div>
       </div>
@@ -1344,7 +1344,7 @@ async function runOcrInfer() {
         <table class="table"><thead><tr><th>#</th><th>Text</th><th>Score</th></tr></thead>
           <tbody>${r.boxes.map((b, i) => `
             <tr><td>${i+1}</td>
-              <td style="font-family:'Space Mono',monospace">${_esc(b.text)}</td>
+              <td style="font-family:var(--font-mono)">${_esc(b.text)}</td>
               <td>${b.score}</td></tr>`).join('')}</tbody>
         </table>`;
     }

@@ -848,8 +848,8 @@ const OcrAnnotator = (() => {
     if (!menu) {
       menu = document.createElement('div');
       menu.id = 'ocr-ctx-menu';
-      menu.style.cssText = 'position:fixed;z-index:99999;background:#1e1e2e;border:1px solid ' +
-        'rgba(255,255,255,0.12);border-radius:8px;padding:4px;min-width:150px;' +
+      menu.style.cssText = 'position:fixed;z-index:99999;background:var(--surface,#16213e);border:1px solid ' +
+        'var(--border,#1f4068);border-radius:6px;padding:4px;min-width:150px;' +
         'box-shadow:0 8px 24px rgba(0,0,0,0.6);font-size:13px';
       document.body.appendChild(menu);
       document.addEventListener('click', () => { menu.style.display = 'none'; });

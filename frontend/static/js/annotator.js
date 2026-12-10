@@ -359,7 +359,7 @@ const Annotator = (() => {
   }
 
   function _drawLabel(text, col, x, y) {
-    _ctx.font = 'bold 11px DM Sans,sans-serif';
+    _ctx.font = 'bold 11px "Segoe UI", sans-serif';
     _ctx.fillStyle = 'rgba(0,0,0,0.55)';
     const w = _ctx.measureText(text).width;
     _ctx.fillRect(x, y - 14, w + 6, 14);
@@ -650,15 +650,15 @@ const Annotator = (() => {
     dlg.id = 'ann-label-dialog';
     dlg.className = 'hidden';
     // Above the annotator overlay (z 9999), inside it visually.
-    dlg.style.cssText = `position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,0.55);
-      display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif`;
+    dlg.style.cssText = `position:fixed;inset:0;z-index:10050;background:rgba(9,12,18,0.78);backdrop-filter:blur(4px);
+      display:flex;align-items:center;justify-content:center;font-family:var(--font-family)`;
     dlg.innerHTML = `
-      <div style="background:#1a1a2e;border:1px solid rgba(255,255,255,0.12);border-radius:10px;
+      <div style="background:var(--surface,#16213e);border:1px solid var(--border,#1f4068);border-radius:8px;
                   width:340px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,0.7)">
-        <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:10px">Select label</div>
+        <div style="font-size:13px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:10px">Select label</div>
         <input id="ann-lbl-filter" placeholder="Search, or type a new label…"
                autocomplete="off"
-               style="width:100%;background:#16213e;border:1px solid rgba(255,255,255,0.15);color:#fff;
+               style="width:100%;background:var(--bg-input,#0f3460);border:1px solid var(--border,#1f4068);color:#fff;
                       padding:8px 10px;border-radius:6px;font-size:13px;margin-bottom:8px">
         <div id="ann-lbl-list"
              style="max-height:240px;overflow-y:auto;margin-bottom:10px"></div>

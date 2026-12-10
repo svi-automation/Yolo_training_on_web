@@ -165,7 +165,7 @@ async function doExport(format) {
               <div style="font-weight:600;margin-bottom:4px">${r.format.toUpperCase()} &mdash; ${r.file_size_mb} MB</div>
               <div class="text-muted" style="font-size:11px;word-break:break-all">${r.output_path}</div>
             </div>
-            <a class="btn btn-primary btn-sm" href="/api/export/download?path=${encodeURIComponent(r.output_path)}" download>⬇ Download</a>
+            <a class="btn btn-primary btn-sm" href="/api/export/download?path=${encodeURIComponent(r.output_path)}" download>↓ Download</a>
           </div>
         </div>
       </div>`;
